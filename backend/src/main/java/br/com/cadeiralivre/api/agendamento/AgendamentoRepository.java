@@ -1,5 +1,6 @@
 package br.com.cadeiralivre.api.agendamento;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -69,4 +70,25 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> 
                            @Param("status") StatusAgendamento status,
                            @Param("inicio") LocalTime inicio,
                            @Param("fim") LocalTime fim);
+
+    /**
+     * D7 (fila por ordem de chegada): existe outro pedido PENDENTE do mesmo profissional, no mesmo horário,
+     * que chegou antes deste? Se existir, ele tem a vez.
+     */
+    @Query("""
+            select count(a) > 0 from Agendamento a join a.itens i
+            where i.profissional.id = :profissionalId
+              and a.id <> :agendamentoId
+              and a.data = :data
+              and a.status = br.com.cadeiralivre.api.agendamento.StatusAgendamento.PENDENTE
+              and a.horaInicio < :fim
+              and a.horaFim > :inicio
+              and a.criadoEm < :chegouEm
+            """)
+    boolean existePedidoAnterior(@Param("profissionalId") UUID profissionalId,
+                                 @Param("agendamentoId") UUID agendamentoId,
+                                 @Param("data") LocalDate data,
+                                 @Param("inicio") LocalTime inicio,
+                                 @Param("fim") LocalTime fim,
+                                 @Param("chegouEm") Instant chegouEm);
 }
