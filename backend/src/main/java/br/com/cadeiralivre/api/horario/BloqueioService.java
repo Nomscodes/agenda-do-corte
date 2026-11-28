@@ -153,16 +153,15 @@ public class BloqueioService {
     // horários do dia que ainda vão acontecer e continuam valendo (pendentes ou aprovados)
     private List<Agendamento> marcadosNoDia(LocalDate data) {
         LocalDateTime agora = LocalDateTime.now(clock);
-        return agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(
+        return agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(
                         TenantContext.require(), data).stream()
                 .filter(a -> a.getStatus() == StatusAgendamento.PENDENTE || a.getStatus() == StatusAgendamento.APROVADO)
                 .filter(a -> LocalDateTime.of(a.getData(), a.getHoraInicio()).isAfter(agora))
                 .toList();
     }
 
-    // o profissional atende em algum item (agendamento antigo sem itens usa o profissional principal)
+    // o profissional atende em algum item do agendamento
     private boolean temOProfissional(Agendamento a, Profissional p) {
-        if (a.getItens().isEmpty()) return a.getProfissional() != null && a.getProfissional().getId().equals(p.getId());
         return a.getItens().stream().anyMatch(i -> i.getProfissional().getId().equals(p.getId()));
     }
 
