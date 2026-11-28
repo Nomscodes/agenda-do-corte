@@ -114,7 +114,7 @@ public class NotificacaoService {
                         .collect(Collectors.joining(" + "));
         String texto = "Seu horário de " + servicos + " em " + agendamento.getData().format(DIA)
                 + " às " + agendamento.getHoraInicio().format(HORA) + " na "
-                + agendamento.getBarbearia().getNomeFantasia() + " foi cancelado pelo salão.";
+                + agendamento.getBarbearia().getNomeFantasia() + " foi cancelado pelo profissional.";
 
         Notificacao n = nova(null, TipoNotificacao.HORARIO_CANCELADO_PELO_SALAO);
         n.setCliente(agendamento.getCliente());

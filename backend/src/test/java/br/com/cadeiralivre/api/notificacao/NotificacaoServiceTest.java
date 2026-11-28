@@ -196,7 +196,7 @@ class NotificacaoServiceTest {
         assertNull(n.getBarbearia());
         // o agendamento vai ser apagado: o aviso fica só com o texto, sem o nome do cliente
         assertNull(n.getAgendamento());
-        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Teste - Gabriel Naoki foi cancelado pelo salão.",
+        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Teste - Gabriel Naoki foi cancelado pelo profissional.",
                 n.getTexto());
         assertEquals(agora, n.getCriadaEm());
     }
@@ -237,12 +237,12 @@ class NotificacaoServiceTest {
         // o salão apagou os dados: o agendamento não existe mais, só o texto que ficou guardado (V21)
         Notificacao n = notificacao(TipoNotificacao.HORARIO_CANCELADO_PELO_SALAO);
         n.setAgendamento(null);
-        n.setTexto("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo salão.");
+        n.setTexto("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo profissional.");
 
         NotificacaoResponse r = NotificacaoResponse.de(n);
 
-        assertEquals("Horário cancelado pelo salão", r.titulo());
-        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo salão.", r.texto());
+        assertEquals("Horário cancelado pelo profissional", r.titulo());
+        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo profissional.", r.texto());
         assertNull(r.agendamentoId());
         assertFalse(r.lida());
     }

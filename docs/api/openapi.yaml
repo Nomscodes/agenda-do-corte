@@ -303,7 +303,7 @@ paths:
   /painel/senha:
     post: { security: [{ staff: [] }], summary: 'Troca senha { atual, nova }', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/dados:
-    delete: { security: [{ staff: [] }], summary: 'Apaga servicos, combos, bloqueios e agendamentos; oculta o portal. Corpo { senha } do dono (D2): 422 com a senha errada. Antes de apagar, os clientes com horario marcado recebem "Horario cancelado pelo salao" (D3)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+    delete: { security: [{ staff: [] }], summary: 'Apaga servicos, combos, bloqueios e agendamentos; oculta o portal. Corpo { senha } do dono (D2): 422 com a senha errada. Antes de apagar, os clientes com horario marcado recebem "Horario cancelado pelo profissional" (D3, RF23)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/conta:
     delete: { security: [{ staff: [] }], summary: 'Encerra a conta e remove todos os dados do salao. Corpo { senha } do dono (D2). Os clientes com horario marcado sao avisados (D3)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /notificacoes:
