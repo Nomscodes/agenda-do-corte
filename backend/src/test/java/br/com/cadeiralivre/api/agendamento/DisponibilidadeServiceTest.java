@@ -182,7 +182,7 @@ class DisponibilidadeServiceTest {
         salaoComProfissionais(diego, rafael);
         abertoNoDia(amanha, "09:00", "12:00");
         Agendamento comRafael = new Agendamento();
-        comRafael.setProfissional(rafael);
+        comRafael.adicionarItem(AgendamentoItem.doServico(corte, rafael, 0)); // o profissional fica no item
         comRafael.setHoraInicio(LocalTime.parse("10:00"));
         comRafael.setHoraFim(LocalTime.parse("10:30"));
         when(agendamentoRepository.findAllByBarbeariaIdAndDataAndStatus(barbearia.getId(), amanha, StatusAgendamento.APROVADO))

@@ -7,6 +7,7 @@ import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -220,8 +221,10 @@ public class AgendamentoService {
 
     // sem nome nem telefone do cliente: o log fica guardado mesmo depois que os dados do cliente forem apagados (LGPD)
     private String detalheParaAuditoria(Agendamento a) {
-        return "Agendamento " + a.getId() + " | " + a.getData() + " " + a.getHoraInicio()
-                + " | " + a.getProfissional().getNome();
+        // todos os profissionais dos itens (o agendamento pode ter mais de um)
+        String profissionais = a.getItens().stream().map(i -> i.getProfissional().getNome())
+                .distinct().collect(Collectors.joining(", "));
+        return "Agendamento " + a.getId() + " | " + a.getData() + " " + a.getHoraInicio() + " | " + profissionais;
     }
 
     private boolean fazOServico(Profissional p, Servico servico) {

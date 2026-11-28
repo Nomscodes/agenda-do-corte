@@ -2,7 +2,10 @@ package br.com.cadeiralivre.api.avaliacao.dto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import br.com.cadeiralivre.api.agendamento.Agendamento;
+import br.com.cadeiralivre.api.agendamento.AgendamentoItem;
 import br.com.cadeiralivre.api.avaliacao.Avaliacao;
 
 /**
@@ -13,10 +16,17 @@ public record AvaliacoesDoPortalResponse(Double media, long total, List<Avaliaca
 
     public record AvaliacaoDoPortal(int nota, String comentario, String servico, String profissional, LocalDate data) {
 
-        /** Deve ser chamado dentro de transação (agendamento, servico e profissional são LAZY). */
+        /**
+         * Serviços e profissionais vêm dos itens do atendimento (combo + serviço, um ou mais profissionais).
+         * Deve ser chamado dentro de transação (agendamento e itens são LAZY).
+         */
         public static AvaliacaoDoPortal de(Avaliacao a) {
-            return new AvaliacaoDoPortal(a.getNota(), a.getComentario(), a.getAgendamento().getServico().getNome(),
-                    a.getAgendamento().getProfissional().getNome(), a.getAgendamento().getData());
+            Agendamento ag = a.getAgendamento();
+            String servicos = ag.getItens().stream().map(AgendamentoItem::getNome)
+                    .collect(Collectors.joining(" + "));
+            String profissionais = ag.getItens().stream().map(i -> i.getProfissional().getNome())
+                    .distinct().collect(Collectors.joining(", "));
+            return new AvaliacaoDoPortal(a.getNota(), a.getComentario(), servicos, profissionais, ag.getData());
         }
     }
 }

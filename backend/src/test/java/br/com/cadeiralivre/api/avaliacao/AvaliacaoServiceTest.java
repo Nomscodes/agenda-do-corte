@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -30,6 +31,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import br.com.cadeiralivre.api.agendamento.Agendamento;
+import br.com.cadeiralivre.api.agendamento.AgendamentoItem;
 import br.com.cadeiralivre.api.agendamento.AgendamentoRepository;
 import br.com.cadeiralivre.api.agendamento.StatusAgendamento;
 import br.com.cadeiralivre.api.avaliacao.dto.AvaliacaoRequest;
@@ -69,6 +71,8 @@ class AvaliacaoServiceTest {
 
         Servico corte = new Servico();
         corte.setNome("Corte");
+        corte.setPreco(new BigDecimal("40.00"));
+        corte.setDuracaoMinutos(30);
 
         Profissional diego = new Profissional();
         diego.setNome("Diego Santos");
@@ -77,8 +81,8 @@ class AvaliacaoServiceTest {
         atendimento = new Agendamento();
         atendimento.setId(UUID.randomUUID());
         atendimento.setBarbearia(barbearia);
-        atendimento.setServico(corte);
-        atendimento.setProfissional(diego);
+        // o serviço e o profissional ficam no item do atendimento
+        atendimento.adicionarItem(AgendamentoItem.doServico(corte, diego, 0));
         atendimento.setClienteNome("Gabriel Naoki");
         atendimento.setData(LocalDate.of(2026, 11, 6));
         atendimento.setHoraInicio(LocalTime.of(16, 0));
