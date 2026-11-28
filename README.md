@@ -5,7 +5,7 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.9.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.10.0-blue)
 ![Status](https://img.shields.io/badge/status-em%20homologa%C3%A7%C3%A3o-orange)
 
 Plataforma SaaS multi-tenant de agendamento online **white-label** para barbearias e salões. Cada estabelecimento tem seu próprio portal de marcação de horários, personalizado com logo, cor primária e nome fantasia, para que o cliente final veja a marca do salão ao agendar.
@@ -16,16 +16,17 @@ Projeto desenvolvido como Projeto Integrador do curso de Análise e Desenvolvime
 
 ## Situação atual: em homologação
 
-A versão **v0.9.0** está na branch **`homologacao`**, que funciona como o ambiente de **QA, testes finais e homologação** do projeto. É nela que o sistema é validado antes de ir para a versão final.
+A versão **v0.10.0** está na branch **`homologacao`**, que funciona como o ambiente de **QA, testes finais e homologação** do projeto. É nela que o sistema é validado antes de ir para a versão final.
 
 - Backend, frontend e banco de dados estão **integrados e funcionando**, rodando em ambiente local.
-- Esta versão foi promovida da `desenvolvimento` para a `homologacao` em 15/11/2026 e validada na apresentação ao professor da matéria em 16/11/2026.
+- Esta versão foi promovida da `desenvolvimento` para a `homologacao` em 28/11/2026. Ela resolve as pendências levantadas pela equipe na revisão do projeto (documento V8) e foi validada com os testes automatizados (341 no backend e 131 no frontend), com o banco povoado de novo e com uma passada pelas telas do cliente, do dono e do funcionário.
 - **Próxima etapa:** deploy (Railway e Vercel). Na banca do Projeto Integrador, a versão final vai estar na `main` e no ar, como **v1.0.0**.
 
 | Versão | Branch | Situação |
 |---|---|---|
 | v0.8.0 | `desenvolvimento` | Integração de backend, frontend e banco concluída |
-| **v0.9.0** | **`homologacao`** | **Versão em homologação (atual)** |
+| v0.9.0 | `homologacao` | Versão apresentada ao professor da matéria em 16/11/2026 |
+| **v0.10.0** | **`homologacao`** | **Versão em homologação (atual)** |
 | v1.0.0 | `main` | Versão final, publicada (prevista para a banca) |
 
 O que mudou em cada versão está no [`CHANGELOG.md`](CHANGELOG.md).
@@ -67,7 +68,7 @@ O sistema não processa pagamentos e não emite nota fiscal. As notificações a
 
 ## Funcionalidades
 
-Implementadas na versão v0.9.0:
+Implementadas até a versão v0.10.0:
 
 - Cadastro e autenticação de clientes, donos e funcionários, com login por JWT e logout com encerramento da sessão
 - Personalização do portal: logo, capa, galeria, cor primária, nome fantasia, sobre, redes sociais, validação e publicação
@@ -76,17 +77,19 @@ Implementadas na versão v0.9.0:
 - Equipe de profissionais, com horário próprio e acesso do funcionário por código de convite
 - Horários de funcionamento por dia da semana, folgas e bloqueio de datas específicas
 - Solicitação de agendamento com um ou mais serviços e um profissional para cada um, com estado `PENDENTE`
-- Painel do dono para aprovar, recusar e concluir solicitações
+- Painel do dono para aprovar, recusar e concluir solicitações, com os pedidos do mesmo horário respondidos por ordem de chegada
 - Regra de conflito: um horário só pode ter um agendamento aprovado por vez (com trava no banco)
 - Área do cliente: histórico, cancelamento no prazo definido pelo salão e avaliação do atendimento
 - Notificações dentro do sistema para dono, cliente e funcionário, com lembretes automáticos
-- Agenda do funcionário: atendimentos do dia, calendário do mês, descansos e alertas para o dono
-- Recuperação de senha em 3 passos (em desenvolvimento, o código aparece no log da API)
-- LGPD: aceite dos termos, e-mail e telefone criptografados no banco, apagar dados e encerrar conta
+- Aviso ao cliente quando o salão fecha o dia, dá folga, desativa um profissional ou apaga os dados (horário cancelado pelo profissional)
+- Agenda do funcionário: atendimentos do dia, calendário do mês, descansos com duração configurável e alertas para o dono
+- Transferência do cargo de administrador para um profissional com conta, trocando o acesso entre dono e funcionário
+- Recuperação de senha em 3 passos, com resposta neutra (em desenvolvimento, o código aparece no log da API)
+- LGPD: aceite dos termos, e-mail e telefone criptografados no banco, apagar dados e encerrar conta com a senha do dono, e exclusão da conta do cliente respeitando o prazo de cancelamento
 - Auditoria das alterações importantes
 - Isolamento de dados entre salões (multi-tenant com `barbearia_id`, vindo do token)
 
-Os requisitos completos (RF01 a RF21 e RNF01 a RNF10) estão no Documento de Projeto (versão 7).
+Os requisitos completos (RF01 a RF29 e RNF01 a RNF10) estão no Documento de Projeto (versão 8).
 
 ## Fora do escopo do MVP
 
@@ -335,7 +338,7 @@ cadeira-livre/
 └── README.md
 ```
 
-As migrations do banco (V1 a V20) ficam em `backend/src/main/resources/db/migration` e são aplicadas pelo Flyway quando a API sobe.
+As migrations do banco (V1 a V23) ficam em `backend/src/main/resources/db/migration` e são aplicadas pelo Flyway quando a API sobe.
 
 ## Documentação
 
@@ -355,7 +358,7 @@ O repositório usa três branches permanentes, uma para cada ambiente:
 | Branch | Ambiente | Função |
 |---|---|---|
 | `main` | Produção | Versão estável e entregue. Protegida, sem commits diretos |
-| `homologacao` | QA / testes finais / homologação | Validação de uma versão antes de publicar. **Versão atual: v0.9.0** |
+| `homologacao` | QA / testes finais / homologação | Validação de uma versão antes de publicar. **Versão atual: v0.10.0** |
 | `desenvolvimento` | Desenvolvimento | Integração do trabalho da equipe |
 
 Cada tarefa é feita em uma branch curta (`feat/nome-da-funcionalidade` ou `fix/nome-do-problema`), criada a partir de `desenvolvimento`, e entra por pull request revisada por pelo menos um integrante. Os commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
