@@ -47,9 +47,10 @@ route('POST', '/auth/cadastro', ({ body }) => {
   if (body.aceitouTermos !== true) throw new ApiError(422, 'Aceite os termos de uso e a política de privacidade.')
   if (emailEmUso(email)) throw new ApiError(409, 'Este e-mail já está cadastrado.')
 
-  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'avaliar', 'painel', 'agenda', 'api']
-  let base = slugify(body.razaoSocial || body.nome) || 'meu-salao'
-  if (RESERVADOS.includes(base)) base = `${base}-salao`
+  // mesma regra do backend (Slugs.java): rota fixa do front ganha o prefixo barbearia-
+  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'avaliar', 'painel', 'agenda', 'api', 'auth', 'saloes']
+  let base = slugify(body.razaoSocial || body.nome) || 'barbearia'
+  if (RESERVADOS.includes(base)) base = `barbearia-${base}`
   let slug = base
   let n = 2
   while (db().saloes.some((s) => s.slug === slug)) slug = `${base}-${n++}`
