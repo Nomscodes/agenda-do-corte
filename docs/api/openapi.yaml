@@ -1,12 +1,13 @@
 openapi: 3.0.3
 info:
   title: Cadeira Livre API
-  version: 0.1.0-rascunho
+  version: 0.10.0
   description: |
-    Contrato RASCUNHO derivado do que o front consome hoje (src/mocks/handlers.js).
-    O backend Spring Boot deve implementar estes caminhos; qualquer mudanca de formato
-    precisa ser combinada com quem mantem o front. Base: http://localhost:8080/api
+    Contrato entre o front e o backend Spring Boot, conferido com as rotas do backend.
+    O Swagger do backend (/api/swagger-ui/index.html) mostra os mesmos caminhos com os formatos gerados do codigo;
+    qualquer mudanca de formato precisa ser combinada com quem mantem o front. Base: http://localhost:8080/api
     Datas em ISO (YYYY-MM-DD), horas em HH:mm, valores em reais (number).
+    Status do agendamento (enum do backend): PENDENTE | APROVADO | RECUSADO | CANCELADO | CONCLUIDO.
 servers:
   - url: http://localhost:8080/api
 components:
@@ -15,12 +16,12 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Responsavel ou funcionario (login com e-mail e senha).
+      description: Dono (papel DONO) ou funcionario (papel FUNCIONARIO), login com e-mail e senha. O token vence em 24 horas e o logout encerra a sessao.
     cliente:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Acesso temporario do cliente (codigo por WhatsApp ou e-mail).
+      description: Cliente com conta (papel CLIENTE), login com e-mail e senha.
   responses:
     Erro:
       description: Erro. O front exibe o campo message ao usuario.
@@ -41,18 +42,19 @@ components:
           properties:
             id: { type: string }
             nome: { type: string }
-            papel: { type: string, enum: [administrador, funcionario] }
-            salaoId: { type: string }
-            profissionalId: { type: string }
+            papel: { type: string, enum: [DONO, FUNCIONARIO, CLIENTE] }
+            barbeariaId: { type: string, nullable: true, description: 'vazio para o cliente' }
+            profissionalId: { type: string, nullable: true, description: 'profissional ligado a conta (dono ou funcionario)' }
     Servico:
       type: object
       properties:
         id: { type: string }
         nome: { type: string }
+        descricao: { type: string, nullable: true, description: 'na edicao, sem o campo a descricao atual continua; "" apaga' }
         preco: { type: number }
         duracao: { type: integer, description: minutos }
         profissionalIds: { type: array, items: { type: string } }
-        destaque: { type: boolean }
+        destaque: { type: boolean, description: 'aparece em Servicos em destaque no portal (ate 4); nasce true; na edicao, sem o campo fica como esta' }
     Combo:
       type: object
       properties:
@@ -119,27 +121,33 @@ components:
 paths:
   /auth/login:
     post:
-      summary: 'Entrar (responsavel ou funcionario)'
-      description: 'O cargo NAO e informado pelo formulario: o servidor devolve usuario.papel conforme o cadastro do usuario e o front redireciona por ele (administrador para /painel, funcionario para /agenda). Qualquer "papel" enviado no corpo deve ser ignorado.'
+      summary: 'Entrar (dono, funcionario ou cliente)'
+      description: 'O cargo NAO e informado pelo formulario: o servidor devolve usuario.papel conforme o cadastro do usuario e o front redireciona por ele (DONO para /painel, FUNCIONARIO para /agenda, CLIENTE para a area do cliente). Qualquer "papel" enviado no corpo e ignorado. Funcionario removido da equipe recebe 401.'
       requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string }, senha: { type: string } } } } } }
       responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Sessao' } } } }, '401': { $ref: '#/components/responses/Erro' } }
   /auth/cadastro:
     post:
       summary: Cria conta de responsavel e o salao (oculto)
-      requestBody: { content: { application/json: { schema: { type: object, properties: { nome: { type: string }, razaoSocial: { type: string }, documento: { type: string }, email: { type: string }, atuacao: { type: string, enum: [autonomo, equipe] }, senha: { type: string, minLength: 8 } } } } } }
+      requestBody: { content: { application/json: { schema: { type: object, properties: { nome: { type: string }, razaoSocial: { type: string }, documento: { type: string }, email: { type: string }, atuacao: { type: string, enum: [autonomo, equipe] }, senha: { type: string, minLength: 8 }, aceitouTermos: { type: boolean, description: 'obrigatorio true (RNF02)' } } } } } }
       responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Sessao' } } } }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } }
+  /auth/cadastro/cliente:
+    post:
+      summary: Cria conta de cliente (e-mail e senha)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { nome: { type: string }, email: { type: string }, telefone: { type: string }, senha: { type: string, minLength: 8 }, aceitouTermos: { type: boolean } } } } } }
+      responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Sessao' } } } }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } }
+  /auth/convite:
+    post:
+      summary: 'Funcionario cria o proprio login com o codigo de convite { codigo, email, senha, aceitouTermos }'
+      description: 'O codigo e gerado no cadastro do profissional (/painel/profissionais) e so vale uma vez. A conta fica ligada ao profissional e entra com papel FUNCIONARIO.'
+      responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Sessao' } } } }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } }
+  /auth/logout:
+    post: { summary: 'Sai: encerra a sessao do token (o token deixa de valer na hora)', responses: { '204': { description: ok } } }
   /auth/recuperar:
-    post: { summary: Envia codigo de recuperacao por e-mail (404 se nao cadastrado), responses: { '204': { description: ok }, '404': { $ref: '#/components/responses/Erro' } } }
+    post: { summary: 'Envia codigo de recuperacao por e-mail. A resposta e a mesma com ou sem conta (D10), para nao revelar quem tem cadastro', responses: { '204': { description: ok } } }
   /auth/recuperar/codigo:
     post: { summary: Confere o codigo, responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /auth/recuperar/redefinir:
     post: { summary: Define a nova senha (email, codigo, novaSenha), responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
-  /acesso/codigo:
-    post: { summary: 'Cliente: envia codigo (canal: whatsapp ou email, contato)', responses: { '204': { description: ok } } }
-  /acesso/confirmar:
-    post:
-      summary: 'Cliente: confirma o codigo e recebe token temporario'
-      responses: { '200': { description: ok, content: { application/json: { schema: { type: object, properties: { token: { type: string }, contato: { type: string } } } } } }, '422': { $ref: '#/components/responses/Erro' } }
   /saloes:
     get:
       summary: Busca de saloes publicos
@@ -156,6 +164,19 @@ paths:
       description: 404 se nao existe. 200 com publico=false se o salao esta oculto.
       parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
       responses: { '200': { description: ok, content: { application/json: { schema: { $ref: '#/components/schemas/Portal' } } } }, '404': { $ref: '#/components/responses/Erro' } }
+  /saloes/{slug}/avaliacoes:
+    get:
+      summary: Avaliacoes que aparecem no portal
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: 'ok: { media, total, avaliacoes[] }' }, '404': { $ref: '#/components/responses/Erro' } }
+  /saloes/{slug}/disponibilidade:
+    get:
+      summary: 'Horarios livres de um servico num dia, por profissional (consulta simples, usada no Swagger)'
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+        - { name: servicoId, in: query, required: true, schema: { type: string } }
+        - { name: data, in: query, required: true, schema: { type: string } }
+      responses: { '200': { description: 'ok: { data, servicoId, duracaoMinutos, profissionais[] }' }, '404': { $ref: '#/components/responses/Erro' } }
   /saloes/{slug}/disponibilidade/dias:
     get:
       summary: Estado de cada dia do mes para os profissionais escolhidos
@@ -169,7 +190,7 @@ paths:
   /saloes/{slug}/disponibilidade/horarios:
     get:
       summary: Horarios de inicio do dia (livre true/false)
-      description: 'Passo de 30 min. A janela de cada profissional e a INTERSECCAO entre o horario do salao e o dele naquele dia da semana, sem folga nem bloqueio geral. O bloco de duracao minutos precisa caber para TODOS os profissionais. Nao oferece almoco (12:00 a 13:00 no mock) nem horario passado.'
+      description: 'Passo de 30 min. A janela de cada profissional e a INTERSECCAO entre o horario do salao e o dele naquele dia da semana, sem folga nem bloqueio geral. O bloco de duracao minutos precisa caber para TODOS os profissionais. Nao oferece almoco (12:00 a 13:00), descanso marcado pelo funcionario nem horario passado. So os agendamentos APROVADOS ocupam o horario (o pendente nao bloqueia).'
       parameters:
         - { name: slug, in: path, required: true, schema: { type: string } }
         - { name: data, in: query, required: true, schema: { type: string } }
@@ -179,7 +200,7 @@ paths:
   /saloes/{slug}/agendamentos:
     post:
       summary: Cria agendamento (cliente nao precisa estar autenticado)
-      description: 'Revalidar a disponibilidade NA TRANSACAO (RF21). 409 se o horario foi ocupado. Se houver token de cliente, associar o agendamento a ele. Recusar (422) profissional com atende=false. Gera notificacao tipo agendamento para o administrador e para cada profissional envolvido.'
+      description: 'O pedido nasce PENDENTE (RF15) e nao bloqueia o horario: a conferencia de conflito (RF21) acontece na aprovacao do dono. 409 se o horario ja tem um agendamento aprovado. Se houver token de cliente, o agendamento fica ligado a ele. Recusa (422) profissional com atende=false. Gera notificacao para o dono.'
       requestBody:
         content:
           application/json:
@@ -196,36 +217,68 @@ paths:
     get:
       security: [{ cliente: [] }]
       summary: Historico do cliente (todos os saloes)
-      responses: { '200': { description: 'lista de { id, status, servicos, profissionais, data, hora, valor, avaliado, salao{nome,slug,temaId,whatsapp}, podeCancelar, cancelamentoHoras }' } }
+      responses: { '200': { description: 'lista de { id, status (PENDENTE..CONCLUIDO), servicos, profissionais, data, hora, valor, avaliado, salao{nome,slug,temaId,whatsapp}, podeCancelar, cancelamentoHoras }' } }
   /cliente/agendamentos/{id}:
     get: { security: [{ cliente: [] }], summary: Detalhe (mesmo formato do item da lista), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: ok } } }
   /cliente/agendamentos/{id}/cancelar:
     post:
       security: [{ cliente: [] }]
-      summary: 'Cancela se faltar mais que cancelamentoHoras. Gera notificacao tipo cancelamento para o administrador e para os profissionais envolvidos'
+      summary: 'Cancela pendente ou aprovado se ainda estiver dentro do prazo (cancelamentoHoras antes). Gera notificacao de cancelamento para o dono e, se ja estava aprovado, para os profissionais envolvidos'
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
-      responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } }
+      responses: { '200': { description: 'ok: o agendamento atualizado (mesmo formato do item da lista)' }, '422': { $ref: '#/components/responses/Erro' } }
   /cliente/agendamentos/{id}/avaliacao:
     post:
       security: [{ cliente: [] }]
       summary: 'Avalia atendimento concluido (nota 1 a 5, comentario). Uma vez por atendimento.'
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
       responses: { '204': { description: ok }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } }
+  /cliente/conta:
+    get:
+      security: [{ cliente: [] }]
+      summary: 'Dados pessoais do cliente logado (LGPD, direito de acesso)'
+      responses: { '200': { description: 'ok: { id, nome, email, telefone, aceiteTermosEm, criadoEm }' } }
+  /cliente/conta/senha:
+    put: { security: [{ cliente: [] }], summary: 'Troca a senha { senhaAtual, novaSenha }', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+  /cliente/conta/excluir:
+    post:
+      security: [{ cliente: [] }]
+      summary: 'Exclui a conta { senha } (LGPD, direito de exclusao)'
+      description: 'Os agendamentos ficam no historico do salao sem nome nem telefone. Os horarios futuros sao cancelados e o salao e avisado. Se algum horario ja passou do prazo de cancelamento do salao, a exclusao e recusada (422) ate depois do atendimento (D4).'
+      responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } }
+  /cliente/notificacoes:
+    get:
+      security: [{ cliente: [] }]
+      summary: 'Notificacoes do cliente logado (as 30 mais recentes)'
+      description: 'Lista de { id, tipo, titulo, texto, agendamentoId, criadaEm, lida }. tipo: HORARIO_APROVADO | HORARIO_RECUSADO | ATENDIMENTO_CONCLUIDO | LEMBRETE_CLIENTE | PEDIDO_AVALIACAO | HORARIO_CANCELADO_PELO_SALAO | AVISO_DO_SALAO. No aviso de um horario que o salao apagou, agendamentoId vem null.'
+      responses: { '200': { description: ok } }
+  /cliente/notificacoes/{id}/lida:
+    post: { security: [{ cliente: [] }], summary: Marca como lida, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /painel/portal:
-    get: { security: [{ staff: [] }], summary: Dados completos do portal do salao (so administrador), responses: { '200': { description: ok } } }
+    get: { security: [{ staff: [] }], summary: 'Dados completos do portal do salao (so o dono). Inclui configuracoes (atendimento, cancelamentoHoras, funcionariosEditamHorario, descansoMinutos), atuacao, adminIds e profissionais[{id,nome,temConta}]', responses: { '200': { description: ok } } }
     put: { security: [{ staff: [] }], summary: 'Salva portal (nome, temaId, sobre, whatsapp, categoria, cidade, endereco, redes, adminIds, logo, capa, galeria). O horario de funcionamento NAO vai aqui: tem endpoint proprio', responses: { '200': { description: ok } } }
   /painel/portal/validar-publicacao:
     post: { security: [{ staff: [] }], summary: 'Regra de publicacao. Devolve { ok, problemas[] }. Conta apenas profissionais que atendem clientes', responses: { '200': { description: ok } } }
   /painel/portal/publicacao:
     put: { security: [{ staff: [] }], summary: 'Liga/desliga o portal publico { publico }. 422 com problemas[] se a regra falhar', responses: { '200': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/agendamentos:
-    get: { security: [{ staff: [] }], summary: 'Agendamentos do salao. status: confirmado | finalizado | cancelado. profissionalIds[] ajuda o calendario a contar por profissional. encaminhar[] lista profissionais com WhatsApp ativo', responses: { '200': { description: ok } } }
+    get: { security: [{ staff: [] }], summary: 'Agendamentos do salao (query data=YYYY-MM-DD opcional). Lista de { id, cliente, whatsapp, servicos, profissionais, profissionalIds, data, hora, valor, status, encaminhar }. status: PENDENTE | APROVADO | RECUSADO | CANCELADO | CONCLUIDO (o front agrupa em confirmado, finalizado e cancelado). profissionalIds[] ajuda o calendario a contar por profissional. encaminhar[] lista profissionais com WhatsApp ativo', responses: { '200': { description: ok } } }
+  /painel/agendamentos/{id}/aprovar:
+    post:
+      security: [{ staff: [] }]
+      summary: 'Aprova um pedido PENDENTE (RF21). Avisa o cliente e a equipe'
+      description: 'Com trava no profissional, confere: 409 se algum profissional dos itens ja tem agendamento APROVADO no horario; 409 se existe outro pedido PENDENTE do mesmo horario que chegou antes (fila por ordem de chegada, D7); 409 se o pedido nao esta mais pendente. Registra na auditoria.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: 'ok: o agendamento atualizado' }, '404': { $ref: '#/components/responses/Erro' }, '409': { $ref: '#/components/responses/Erro' } }
+  /painel/agendamentos/{id}/recusar:
+    post: { security: [{ staff: [] }], summary: 'Recusa um pedido PENDENTE e avisa o cliente (409 se nao esta mais pendente)', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: 'ok: o agendamento atualizado' }, '409': { $ref: '#/components/responses/Erro' } } }
+  /painel/agendamentos/{id}/concluir:
+    post: { security: [{ staff: [] }], summary: 'Conclui um agendamento APROVADO depois que o horario comecou. Libera a avaliacao do cliente', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: 'ok: o agendamento atualizado' }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/servicos:
     get: { security: [{ staff: [] }], summary: 'Devolve { servicos, combos, profissionais }', responses: { '200': { description: ok } } }
-    post: { security: [{ staff: [] }], summary: Cria servico, responses: { '200': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+    post: { security: [{ staff: [] }], summary: 'Cria servico { nome, descricao?, preco, duracao, profissionalIds, destaque? }', responses: { '200': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/servicos/{id}:
-    put: { security: [{ staff: [] }], summary: Edita servico (e vinculos com profissionais), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: ok } } }
-    delete: { security: [{ staff: [] }], summary: Exclui servico (remove dos combos e dos profissionais), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
+    put: { security: [{ staff: [] }], summary: 'Edita servico (e vinculos com profissionais). Sem descricao ou destaque, eles ficam como estao', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: ok } } }
+    delete: { security: [{ staff: [] }], summary: 'Exclui servico (exclusao logica: sai dos combos e dos profissionais e continua nos agendamentos antigos)', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /painel/combos:
     post: { security: [{ staff: [] }], summary: 'Cria combo (min. 2 servicos, preco > 0)', responses: { '200': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/combos/{id}:
@@ -236,28 +289,33 @@ paths:
     post: { security: [{ staff: [] }], summary: 'Cria profissional. Devolve { profissional, convite }. Nasce com horario de segunda a sexta, 09:00 as 18:00 (ajuste em /painel/horarios)', responses: { '200': { description: ok } } }
   /painel/profissionais/{id}:
     put: { security: [{ staff: [] }], summary: Edita profissional, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: ok } } }
-    delete: { security: [{ staff: [] }], summary: 'Remove (422 se for o unico administrador)', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+    delete: { security: [{ staff: [] }], summary: 'Desativa (exclusao logica; 422 se for o unico administrador). Os horarios ja marcados com ele continuam e os clientes recebem o aviso do salao (D1)', parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/bloqueios:
-    get: { security: [{ staff: [] }], summary: 'Bloqueios gerais do mes (query mes=YYYY-MM)', responses: { '200': { description: 'lista de { data, motivo }' } } }
+    get: { security: [{ staff: [] }], summary: 'Bloqueios gerais do mes (query mes=YYYY-MM)', responses: { '200': { description: 'lista de { id, data, horaInicio, horaFim, diaInteiro, motivo, profissionalId, profissionalNome }' } } }
+    post: { security: [{ staff: [] }], summary: 'Cria bloqueio por horario { data, horaInicio, horaFim, motivo, profissionalId? } (usado pelo Swagger; a tela usa o PUT por data)', responses: { '200': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/bloqueios/{data}:
-    put: { security: [{ staff: [] }], summary: 'Bloqueia o dia para todos { motivo }', parameters: [{ name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
+    put: { security: [{ staff: [] }], summary: 'Bloqueia o dia para todos { motivo }. Os horarios ja marcados continuam e os clientes recebem o aviso do salao, com o motivo (D1). Trocar so o motivo nao avisa de novo', parameters: [{ name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
     delete: { security: [{ staff: [] }], summary: Remove bloqueio, parameters: [{ name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /painel/configuracoes:
-    put: { security: [{ staff: [] }], summary: '{ atendimento, cancelamentoHoras (0 a 72), funcionariosEditamHorario }', responses: { '204': { description: ok } } }
+    put: { security: [{ staff: [] }], summary: '{ atendimento, cancelamentoHoras (0 a 72), funcionariosEditamHorario, descansoMinutos (15, 30, 45 ou 60; sem o campo fica como esta) }', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/configuracoes/transferir-admin:
-    post: { security: [{ staff: [] }], summary: 'Transfere o cargo { profissionalId }. Quem transfere vira funcionario', responses: { '204': { description: ok } } }
+    post: { security: [{ staff: [] }], summary: 'Transfere o cargo { profissionalId } (D9). So para profissional com conta de acesso (422 sem conta). Quem recebe vira DONO e quem transfere vira FUNCIONARIO; as sessoes dos dois sao encerradas', responses: { '204': { description: ok }, '404': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/senha:
     post: { security: [{ staff: [] }], summary: 'Troca senha { atual, nova }', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/dados:
-    delete: { security: [{ staff: [] }], summary: 'Apaga servicos, combos, bloqueios e agendamentos; oculta o portal', responses: { '204': { description: ok } } }
+    delete: { security: [{ staff: [] }], summary: 'Apaga servicos, combos, bloqueios e agendamentos; oculta o portal. Corpo { senha } do dono (D2): 422 com a senha errada. Antes de apagar, os clientes com horario marcado recebem "Horario cancelado pelo salao" (D3)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /painel/conta:
-    delete: { security: [{ staff: [] }], summary: Encerra a conta e remove todos os dados do salao, responses: { '204': { description: ok } } }
+    delete: { security: [{ staff: [] }], summary: 'Encerra a conta e remove todos os dados do salao. Corpo { senha } do dono (D2). Os clientes com horario marcado sao avisados (D3)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /notificacoes:
     get:
       security: [{ staff: [] }]
       summary: 'Notificacoes do usuario logado (administrador e funcionario recebem as suas)'
       description: 'Lista de { id, tipo, titulo, texto, criadaEm (ISO), lida, remetente, detalhes{cliente,servicos,profissionais,data,hora}|null, acoes[{id,rotulo,usada}] }. tipo: agendamento | lembrete | cancelamento | avaliacao | alerta | aviso. Os tipos agendamento e cancelamento nascem de eventos (novo agendamento, cancelamento do cliente) e vao ao administrador e a cada profissional envolvido. As acoes sao decididas pelo servidor conforme o cargo e o tipo: o funcionario nunca recebe acoes (apenas le); o administrador recebe "aviso" (enviar aviso a equipe) em lembrete, cancelamento e alerta, e "avaliacao" (pedir avaliacao ao cliente) somente no tipo avaliacao.'
       responses: { '200': { description: ok } }
+  /painel/notificacoes:
+    get: { security: [{ staff: [] }], summary: 'Notificacoes do dono no formato simples { id, tipo, titulo, texto, agendamentoId, criadaEm, lida } (a tela usa /notificacoes)', responses: { '200': { description: ok } } }
+  /painel/notificacoes/{id}/lida:
+    post: { security: [{ staff: [] }], summary: Marca como lida, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /notificacoes/{id}/lida:
     post: { security: [{ staff: [] }], summary: Marca como lida (o front chama ao abrir o modal), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /notificacoes/{id}/acao:
@@ -287,14 +345,14 @@ paths:
       summary: 'Folgas por data do mes (query mes=YYYY-MM, profissionalId opcional)'
       responses: { '200': { description: 'lista de { profissionalId, data, motivo }' } }
   /painel/folgas/{profissionalId}/{data}:
-    put: { security: [{ staff: [] }], summary: 'Registra a folga de um profissional num dia { motivo }. Nao cancela agendamentos ja marcados', parameters: [{ name: profissionalId, in: path, required: true, schema: { type: string } }, { name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
+    put: { security: [{ staff: [] }], summary: 'Registra a folga de um profissional num dia { motivo }. Nao cancela agendamentos ja marcados: os clientes com horario com ele recebem o aviso do salao, sem o motivo (D1)', parameters: [{ name: profissionalId, in: path, required: true, schema: { type: string } }, { name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
     delete: { security: [{ staff: [] }], summary: Remove a folga, parameters: [{ name: profissionalId, in: path, required: true, schema: { type: string } }, { name: data, in: path, required: true, schema: { type: string } }], responses: { '204': { description: ok } } }
   /agenda:
     get:
       security: [{ staff: [] }]
       summary: Agenda do funcionario logado
       parameters: [{ name: mes, in: query, schema: { type: string, example: 2026-10 } }]
-      responses: { '200': { description: 'ok: { profissional{id,nome,horarios}, salaoHorarios, podeEditar, agendamentos[{id,data,hora,duracao,cliente,servicos,colegas[]}], descansos[{data,hora}], bloqueios[{data,motivo}], folgas[{data,motivo}] }. podeEditar vem da configuracao do administrador (funcionariosEditamHorario)' } }
+      responses: { '200': { description: 'ok: { profissional{id,nome,horarios}, salaoHorarios, podeEditar, agendamentos[{id,data,hora,duracao,cliente,servicos,status,colegas[]}], descansos[{data,hora}], bloqueios[{data,motivo}], folgas[{data,motivo}] }. podeEditar vem da configuracao do administrador (funcionariosEditamHorario). Entram os agendamentos que nao foram cancelados nem recusados; o PENDENTE aparece diferente na tela' } }
   /agenda/resumo:
     get:
       security: [{ staff: [] }]
@@ -305,9 +363,9 @@ paths:
     get:
       security: [{ staff: [] }]
       summary: 'Todos os agendamentos do funcionario logado (futuros, realizados e cancelados)'
-      description: 'Lista de { id, data, hora, duracao, cliente, servicos, colegas[], status }. status: confirmado | finalizado | cancelado (derivado do horario, como em /painel/agendamentos). O front agrupa em abas e ordena.'
+      description: 'Lista de { id, data, hora, duracao, cliente, servicos, colegas[], status }. status: PENDENTE | APROVADO | RECUSADO | CANCELADO | CONCLUIDO. O front agrupa em abas (proximos, realizados, cancelados) e ordena.'
       responses: { '200': { description: ok } }
   /agenda/descansos:
-    put: { security: [{ staff: [] }], summary: 'Marca/desmarca descanso { data, hora, descanso }. 403 se o administrador nao liberou em Configuracoes (a unica forma de liberar no sistema final)', responses: { '204': { description: ok }, '403': { $ref: '#/components/responses/Erro' } } }
+    put: { security: [{ staff: [] }], summary: 'Marca/desmarca descanso { data, hora, descanso }. O descanso comeca na hora marcada e dura descansoMinutos da configuracao (15 a 60, D8); o resto da hora fica livre para o cliente. 403 se o administrador nao liberou em Configuracoes (a unica forma de liberar no sistema final)', responses: { '204': { description: ok }, '403': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } } }
   /agenda/alertas:
-    post: { security: [{ staff: [] }], summary: 'Funcionario alerta o responsavel sobre um cliente { agendamentoId, motivo, descricao }. Gera uma notificacao tipo alerta para o administrador', responses: { '204': { description: ok } } }
+    post: { security: [{ staff: [] }], summary: 'Funcionario alerta o responsavel sobre um cliente { agendamentoId, motivo, descricao }. motivo da lista fechada (D5): "Nao pagou o ultimo servico", "Nao me sinto seguro(a) com esse cliente", "Cliente agressivo" ou "Outro (descrever abaixo)"; descricao opcional ate 300 caracteres. Gera uma notificacao tipo alerta para o administrador', responses: { '204': { description: ok }, '404': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } } }
