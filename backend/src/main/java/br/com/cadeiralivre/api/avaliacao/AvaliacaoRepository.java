@@ -14,7 +14,7 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, UUID> {
     boolean existsByAgendamentoId(UUID agendamentoId);
 
     // as 20 avaliações mais recentes do portal, já com o serviço e o profissional do atendimento
-    @EntityGraph(attributePaths = {"agendamento", "agendamento.servico", "agendamento.profissional"})
+    @EntityGraph(attributePaths = {"agendamento", "agendamento.itens"})
     List<Avaliacao> findTop20ByAgendamentoBarbeariaIdOrderByCriadoEmDesc(UUID barbeariaId);
 
     long countByAgendamentoBarbeariaId(UUID barbeariaId);

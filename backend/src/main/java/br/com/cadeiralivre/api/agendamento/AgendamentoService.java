@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -84,10 +83,7 @@ public class AgendamentoService {
             throw ApiException.conflito("Esse horário acabou de ser ocupado. Escolha outro horário.");
         }
 
-        // o primeiro item é o "principal": a agenda, as notificações e o RF21 usam o serviço e o profissional dele
-        AgendamentoItem principal = a.getItens().get(0);
-        a.setServico(principal.getServico() != null ? principal.getServico() : primeiroServico(principal.getCombo()));
-        a.setProfissional(principal.getProfissional());
+        // serviços e profissionais ficam só nos itens (a agenda, as notificações e o RF21 leem os itens)
         a.setValor(a.somaDosItens());
         a.setClienteNome(req.clienteNome().trim());
         a.setClienteTelefone(whatsapp);
@@ -130,12 +126,6 @@ public class AgendamentoService {
             throw ApiException.invalido("Profissional inválido para o combo escolhido.");
         }
         return AgendamentoItem.doCombo(combo, profissional, ordem);
-    }
-
-    // o serviço "principal" de um combo é o primeiro em ordem de nome
-    private Servico primeiroServico(Combo combo) {
-        return combo.getServicos().stream().min(Comparator.comparing(Servico::getNome))
-                .orElseThrow(() -> ApiException.invalido("Combo sem serviços."));
     }
 
     /** Rotas do painel: a barbearia vem do JWT (TenantContext). Com data, mostra só a agenda daquele dia. */

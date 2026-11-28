@@ -1,7 +1,7 @@
 # Dicionário de dados - Cadeira Livre
 
 Banco **PostgreSQL 16**. A estrutura é criada e versionada pelo **Flyway**, com as migrations em
-`backend/src/main/resources/db/migration` (V1 a V22). Elas são a fonte oficial do schema: este documento
+`backend/src/main/resources/db/migration` (V1 a V23). Elas são a fonte oficial do schema: este documento
 só explica o que cada tabela guarda.
 
 ![Diagrama do banco](../diagramas/der-cadeira-livre.png)
@@ -192,8 +192,6 @@ Pedidos de horário feitos pelo cliente (RF14, RF15 e RF21).
 |---|---|---|
 | id | uuid | Chave primária |
 | barbearia_id | uuid | Barbearia |
-| servico_id | uuid | Serviço principal (o do primeiro item) |
-| profissional_id | uuid | Profissional principal (o do primeiro item) |
 | cliente_id | uuid | Cliente com conta (vazio se ele excluiu a conta) |
 | cliente_nome | varchar(120) | Nome informado no pedido |
 | cliente_telefone | varchar(512) | Telefone criptografado |
@@ -207,8 +205,8 @@ Todo pedido nasce `PENDENTE` (RF15) e não bloqueia o horário. Na aprovação, 
 profissional dos itens tem outro agendamento aprovado no mesmo horário (RF21) e que não existe um pedido
 pendente do mesmo horário que chegou antes (fila por ordem de chegada, pelo `criado_em`).
 
-As colunas `servico_id` e `profissional_id` são da V1 e continuam obrigatórias. Desde a V17 o que vale são os
-itens (`agendamento_item`): as regras de conflito, a agenda e os avisos leem os itens.
+Os serviços, os combos e os profissionais ficam nos itens (`agendamento_item`). As colunas antigas `servico_id` e
+`profissional_id` (o serviço e o profissional "principais") saíram na V23: eram uma segunda fonte de verdade.
 
 ### agendamento_item
 Itens do agendamento: cada item é um serviço **ou** um combo, com o profissional que vai fazer.
@@ -324,5 +322,6 @@ o registro continua existindo mesmo se o usuário ou a barbearia forem excluído
 | V20 | Tabela `recuperacao_senha` |
 | V21 | Notificação ao cliente sem agendamento (aviso do salão) |
 | V22 | Duração do descanso na barbearia |
+| V23 | Remove as colunas `servico_id` e `profissional_id` do agendamento (ficam só os itens) |
 
 A tabela `flyway_schema_history` é criada pelo próprio Flyway e guarda quais migrations já rodaram.
