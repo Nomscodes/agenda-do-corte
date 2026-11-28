@@ -227,7 +227,7 @@ As demais contas (donos e clientes de outros salões) aparecem na saída do scri
 
 | Parte | Comando | Resultado atual |
 |---|---|---|
-| Backend | `cd backend` e `mvnw test` | 340 testes: 339 passam e 1 está desativado |
+| Backend | `cd backend` e `mvnw test` | 341 testes: 340 passam e 1 está desativado |
 | Frontend | `cd frontend` e `npm test` | 131 testes passando |
 | Build do frontend | `cd frontend` e `npm run build` | sem erros |
 
@@ -261,6 +261,9 @@ mvnw clean test "-Dtest=CadastroClienteIntegracaoTest"
 # só o teste de integração da transferência do administrador (com o Docker Desktop aberto)
 mvnw clean test "-Dtest=TransferenciaAdministradorIntegracaoTest"
 
+# só o teste de integração do agendamento: pedido, aprovação e avisos (com o Docker Desktop aberto)
+mvnw clean test "-Dtest=AgendamentoIntegracaoTest"
+
 # só uma classe de teste (troque pelo nome da classe que quiser)
 mvnw clean test "-Dtest=AuthServiceTest"
 ```
@@ -269,17 +272,18 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 
 | Execução | Resultado esperado |
 |---|---|
-| Todos os testes, com Docker | `Tests run: 340, Failures: 0, Errors: 0, Skipped: 1` |
-| Todos os testes, sem Docker | `Tests run: 340, Failures: 0, Errors: 0, Skipped: 3` |
+| Todos os testes, com Docker | `Tests run: 341, Failures: 0, Errors: 0, Skipped: 1` |
+| Todos os testes, sem Docker | `Tests run: 341, Failures: 0, Errors: 0, Skipped: 4` |
 | Casos U-01, U-02 e U-03 | `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários do agendamento do cliente | `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, sem Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 1` |
 | Integração da transferência do administrador, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
+| Integração do agendamento, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 
-Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `CadeiraLivreApiApplicationTests`. Sem Docker, os 3 pulados são esse teste e os dois testes de integração (o C-01 e o da transferência do administrador).
+Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `CadeiraLivreApiApplicationTests`. Sem Docker, os 4 pulados são esse teste e os três testes de integração (o C-01, o da transferência do administrador e o do agendamento).
 
-O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados.
+O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados. O do agendamento cria um salão, o cliente pede um horário, o dono aprova e o teste confere os avisos no sino do dono e do cliente, o histórico e as avaliações do portal.
 
 **Casos da avaliação N2 (Teste de Software):**
 
