@@ -605,6 +605,18 @@ describe('configuracoes: campo de antecedencia', () => {
     expect(campo).toHaveValue(4)
     expect(screen.getByText('horas antes do horário marcado')).toBeInTheDocument()
   })
+  it('o administrador escolhe a duracao do descanso dos profissionais', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    abrir('/painel/configuracoes')
+    const duracao = await screen.findByLabelText('duração do descanso dos profissionais', {}, espera)
+    expect(duracao).toHaveValue('60') // padrão: 1 hora, como antes
+    expect(within(duracao).getAllByRole('option').map((o) => o.textContent)).toEqual(['15 minutos', '30 minutos', '45 minutos', '60 minutos'])
+    await user.selectOptions(duracao, '30')
+    await user.click(screen.getByRole('button', { name: 'Salvar configurações' }))
+    expect(await screen.findByText('Configurações salvas.', {}, espera)).toBeInTheDocument()
+    expect(getDb().saloes.find((s) => s.id === 's1').descansoMinutos).toBe(30)
+  })
   it('so oferece o cargo de administrador para quem tem conta de acesso', async () => {
     window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     // ninguem alem do Rafael criou o login ainda: a lista fica vazia e a tela explica o motivo

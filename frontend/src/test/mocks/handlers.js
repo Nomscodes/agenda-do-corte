@@ -587,7 +587,11 @@ route('PUT', '/painel/configuracoes', (ctx) => {
   const s = salaoDoStaff(requireAdmin(ctx))
   const h = Number(ctx.body.cancelamentoHoras)
   if (!(h >= 0 && h <= 72)) throw new ApiError(422, 'Informe as horas de antecedência entre 0 e 72.')
+  // como no backend: 15, 30, 45 ou 60 minutos; sem o campo, fica como está
+  const d = ctx.body.descansoMinutos
+  if (d != null && ![15, 30, 45, 60].includes(d)) throw new ApiError(422, 'Escolha 15, 30, 45 ou 60 minutos de descanso.')
   Object.assign(s, { atendimento: ctx.body.atendimento, cancelamentoHoras: h, funcionariosEditamHorario: !!ctx.body.funcionariosEditamHorario })
+  if (d != null) s.descansoMinutos = d
   save()
   return null
 })

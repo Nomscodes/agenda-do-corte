@@ -25,7 +25,7 @@ export default function ConfigPage() {
   const { usuario, logout } = useAuth()
   const toast = useToast()
 
-  const [cfg, setCfg] = useState({ atendimento: salao.atendimento, cancelamentoHoras: salao.cancelamentoHoras, funcionariosEditamHorario: salao.funcionariosEditamHorario })
+  const [cfg, setCfg] = useState({ atendimento: salao.atendimento, cancelamentoHoras: salao.cancelamentoHoras, funcionariosEditamHorario: salao.funcionariosEditamHorario, descansoMinutos: salao.descansoMinutos ?? 60 })
   const [salvando, setSalvando] = useState(false)
   const [transfer, setTransfer] = useState('')
   const [dialogo, setDialogo] = useState(null) // 'transferir' | 'dados' | 'conta'
@@ -122,6 +122,12 @@ export default function ConfigPage() {
       </FieldGroup>
       <Field label="antecedência mínima para o cliente cancelar">
         <CampoComSufixo type="number" inputMode="numeric" min={0} max={72} sufixo="horas antes do horário marcado" value={cfg.cancelamentoHoras} onChange={(e) => setCfg({ ...cfg, cancelamentoHoras: e.target.value })} />
+      </Field>
+      {/* D8: o descanso cabe na hora marcada na agenda do funcionário; o resto da hora fica livre para o cliente */}
+      <Field label="duração do descanso dos profissionais">
+        <select value={cfg.descansoMinutos} onChange={(e) => setCfg({ ...cfg, descansoMinutos: Number(e.target.value) })}>
+          {[15, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}
+        </select>
       </Field>
       <div className="field toggle-row">
         <label className="field-label" htmlFor="cfg-edit">funcionários podem editar os próprios horários</label>
