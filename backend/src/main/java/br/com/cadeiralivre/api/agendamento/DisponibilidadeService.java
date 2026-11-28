@@ -294,10 +294,10 @@ public class DisponibilidadeService {
         return false;
     }
 
-    // RF21: já existe agendamento aprovado com este profissional nesse horário
+    // RF21: já existe agendamento aprovado com este profissional nesse horário (ele pode estar em qualquer item)
     private boolean ocupado(Profissional p, LocalTime inicio, LocalTime fim, List<Agendamento> aprovados) {
         for (Agendamento a : aprovados) {
-            boolean comEle = a.getProfissional() != null && a.getProfissional().getId().equals(p.getId());
+            boolean comEle = a.getItens().stream().anyMatch(i -> i.getProfissional().getId().equals(p.getId()));
             if (comEle && sobrepoe(inicio, fim, a.getHoraInicio(), a.getHoraFim())) {
                 return true;
             }
