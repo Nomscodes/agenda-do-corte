@@ -416,6 +416,24 @@ class AgendamentoServiceTest {
     }
 
     @Test
+    void aprovarComPedidoAnteriorNoMesmoHorarioDevolve409() {
+        // D7: outro cliente pediu o mesmo horário antes; o pedido mais antigo tem a vez
+        logarComoDono();
+        Agendamento pendente = agendamentoPendente();
+        when(agendamentoRepository.findByIdAndBarbeariaId(pendente.getId(), barbearia.getId())).thenReturn(Optional.of(pendente));
+        when(agendamentoRepository.existePedidoAnterior(rafael.getId(), pendente.getId(), amanha, dezHoras, dezEMeia,
+                pendente.getCriadoEm())).thenReturn(true);
+
+        ApiException erro = assertThrows(ApiException.class, () -> agendamentoService.aprovar(pendente.getId()));
+
+        assertEquals(409, erro.getStatus().value());
+        assertEquals("Existe um pedido anterior para esse horário. Responda ele primeiro.", erro.getMessage());
+        assertEquals(StatusAgendamento.PENDENTE, pendente.getStatus());
+        verify(auditoriaService, never()).registrar(any(), any());
+        verifyNoInteractions(notificacaoService);
+    }
+
+    @Test
     void aprovarComOutroAgendamentoJaAprovadoNoHorarioDoProfissionalDevolve409() {
         logarComoDono();
         Agendamento pendente = agendamentoPendente();
