@@ -324,7 +324,7 @@ class AgendamentoServiceTest {
     @Test
     void listarComDataTrazSoAAgendaDaqueleDia() {
         logarComoDono();
-        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(barbearia.getId(), amanha))
+        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(barbearia.getId(), amanha))
                 .thenReturn(List.of(agendamentoPendente()));
 
         List<AgendamentoResponse> agenda = agendamentoService.listarDoPainel(amanha);

@@ -286,7 +286,7 @@ class BloqueioServiceTest {
         Agendamento aprovado = agendamento(feriado, LocalTime.of(10, 0), StatusAgendamento.APROVADO, profissionalDoGabriel());
         Agendamento pendente = agendamento(feriado, catorzeHoras, StatusAgendamento.PENDENTE, profissionalDoGabriel());
         Agendamento cancelado = agendamento(feriado, dezesseisHoras, StatusAgendamento.CANCELADO, profissionalDoGabriel());
-        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(minhaBarbearia, feriado))
+        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(minhaBarbearia, feriado))
                 .thenReturn(List.of(aprovado, pendente, cancelado));
 
         bloqueioService.fecharDia(feriado, "Consciência Negra");
@@ -340,7 +340,7 @@ class BloqueioServiceTest {
         when(barbeariaRepository.getReferenceById(minhaBarbearia)).thenReturn(barbearia);
         Agendamento comEle = agendamento(feriado, LocalTime.of(10, 0), StatusAgendamento.APROVADO, gabriel);
         Agendamento comOutro = agendamento(feriado, catorzeHoras, StatusAgendamento.APROVADO, profissionalDoGabriel());
-        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(minhaBarbearia, feriado))
+        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(minhaBarbearia, feriado))
                 .thenReturn(List.of(comEle, comOutro));
 
         bloqueioService.darFolga(gabriel.getId(), feriado, "Consulta médica");
