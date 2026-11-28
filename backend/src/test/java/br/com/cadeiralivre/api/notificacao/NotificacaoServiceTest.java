@@ -39,7 +39,6 @@ import br.com.cadeiralivre.api.barbearia.Barbearia;
 import br.com.cadeiralivre.api.common.exception.ApiException;
 import br.com.cadeiralivre.api.notificacao.dto.NotificacaoResponse;
 import br.com.cadeiralivre.api.profissional.Profissional;
-import br.com.cadeiralivre.api.servico.Servico;
 import br.com.cadeiralivre.api.tenant.TenantContext;
 import br.com.cadeiralivre.api.usuario.Cliente;
 import br.com.cadeiralivre.api.usuario.DonoBarbearia;
@@ -74,9 +73,6 @@ class NotificacaoServiceTest {
         gabriel = new Cliente();
         gabriel.setId(UUID.randomUUID());
 
-        Servico corte = new Servico();
-        corte.setNome("Corte");
-
         Profissional diego = new Profissional();
         diego.setNome("Diego Santos");
 
@@ -85,8 +81,7 @@ class NotificacaoServiceTest {
         agendamento.setId(UUID.randomUUID());
         agendamento.setBarbearia(barbearia);
         agendamento.setCliente(gabriel);
-        agendamento.setServico(corte);
-        agendamento.setProfissional(diego);
+        agendamento.adicionarItem(item(diego)); // o serviço e o profissional ficam no item
         agendamento.setClienteNome("Gabriel Naoki");
         agendamento.setData(LocalDate.of(2026, 11, 12));
         agendamento.setHoraInicio(LocalTime.of(14, 0));
@@ -131,6 +126,7 @@ class NotificacaoServiceTest {
         Profissional diego = profissionalComConta("Diego Santos", new Funcionario());
         Profissional donoGabriel = profissionalComConta("Gabriel Naoki", new DonoBarbearia());
         Profissional ana = profissionalComConta("Ana Lima", null);
+        agendamento.getItens().clear(); // troca o item padrão pelos itens deste teste
         agendamento.adicionarItem(item(diego));
         agendamento.adicionarItem(item(diego));
         agendamento.adicionarItem(item(donoGabriel));
@@ -147,7 +143,7 @@ class NotificacaoServiceTest {
 
     @Test
     void textoUsaONomeSocialDoProfissionalQuandoTiver() {
-        agendamento.getProfissional().setNomeSocial("Diego");
+        agendamento.getItens().get(0).getProfissional().setNomeSocial("Diego");
 
         NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.HORARIO_APROVADO));
 
@@ -165,6 +161,7 @@ class NotificacaoServiceTest {
         combo.setNome("Corte + Barba");
         AgendamentoItem sobrancelha = item(lucas);
         sobrancelha.setNome("Sobrancelha");
+        agendamento.getItens().clear(); // troca o item padrão pelos itens deste teste
         agendamento.adicionarItem(combo);
         agendamento.adicionarItem(sobrancelha);
 
