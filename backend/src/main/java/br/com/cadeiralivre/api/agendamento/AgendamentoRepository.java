@@ -14,18 +14,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> {
 
-    // a lista do painel já traz o serviço e o profissional juntos (sem uma consulta extra por agendamento)
-    @EntityGraph(attributePaths = {"servico", "profissional"})
+    // a lista do painel já traz os itens juntos (sem uma consulta extra por agendamento)
+    @EntityGraph(attributePaths = {"itens"})
     List<Agendamento> findAllByBarbeariaIdOrderByDataDescHoraInicioDesc(UUID barbeariaId);
 
     // agenda de um dia no painel, em ordem de horário
-    @EntityGraph(attributePaths = {"servico", "profissional"})
-    List<Agendamento> findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(UUID barbeariaId, LocalDate data);
+    @EntityGraph(attributePaths = {"itens"})
+    List<Agendamento> findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(UUID barbeariaId, LocalDate data);
 
     Optional<Agendamento> findByIdAndBarbeariaId(UUID id, UUID barbeariaId);
 
     // histórico do cliente: os agendamentos dele em todas as barbearias, do mais recente para o mais antigo
-    @EntityGraph(attributePaths = {"barbearia", "servico", "profissional"})
+    @EntityGraph(attributePaths = {"barbearia", "itens"})
     List<Agendamento> findAllByClienteIdOrderByDataDescHoraInicioDesc(UUID clienteId);
 
     // o cliente só enxerga (e cancela) os agendamentos que são dele
