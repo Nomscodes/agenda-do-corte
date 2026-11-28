@@ -4,9 +4,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,10 +83,7 @@ public class AgendamentoService {
             throw ApiException.conflito("Esse horário acabou de ser ocupado. Escolha outro horário.");
         }
 
-        // o primeiro item é o "principal": a agenda, as notificações e o RF21 usam o serviço e o profissional dele
-        AgendamentoItem principal = a.getItens().get(0);
-        a.setServico(principal.getServico() != null ? principal.getServico() : primeiroServico(principal.getCombo()));
-        a.setProfissional(principal.getProfissional());
+        // serviços e profissionais ficam só nos itens (a agenda, as notificações e o RF21 leem os itens)
         a.setValor(a.somaDosItens());
         a.setClienteNome(req.clienteNome().trim());
         a.setClienteTelefone(whatsapp);
@@ -131,19 +128,13 @@ public class AgendamentoService {
         return AgendamentoItem.doCombo(combo, profissional, ordem);
     }
 
-    // o serviço "principal" de um combo é o primeiro em ordem de nome
-    private Servico primeiroServico(Combo combo) {
-        return combo.getServicos().stream().min(Comparator.comparing(Servico::getNome))
-                .orElseThrow(() -> ApiException.invalido("Combo sem serviços."));
-    }
-
     /** Rotas do painel: a barbearia vem do JWT (TenantContext). Com data, mostra só a agenda daquele dia. */
     @Transactional(readOnly = true)
     public List<AgendamentoResponse> listarDoPainel(LocalDate data) {
         UUID barbeariaId = TenantContext.require();
         List<Agendamento> agendamentos = data == null
                 ? agendamentoRepository.findAllByBarbeariaIdOrderByDataDescHoraInicioDesc(barbeariaId)
-                : agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(barbeariaId, data);
+                : agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(barbeariaId, data);
         return agendamentos.stream().map(AgendamentoResponse::de).toList();
     }
 
@@ -161,6 +152,11 @@ public class AgendamentoService {
             if (agendamentoRepository.existeConflito(profissionalId, a.getData(),
                     StatusAgendamento.APROVADO, a.getHoraInicio(), a.getHoraFim())) {
                 throw ApiException.conflito("O profissional já tem um agendamento aprovado nesse horário.");
+            }
+            // D7: fila por ordem de chegada; se outro pedido pendente disputa o mesmo horário e chegou antes, ele tem a vez
+            if (agendamentoRepository.existePedidoAnterior(profissionalId, a.getId(), a.getData(),
+                    a.getHoraInicio(), a.getHoraFim(), a.getCriadoEm())) {
+                throw ApiException.conflito("Existe um pedido anterior para esse horário. Responda ele primeiro.");
             }
         }
         a.setStatus(StatusAgendamento.APROVADO);
@@ -215,8 +211,10 @@ public class AgendamentoService {
 
     // sem nome nem telefone do cliente: o log fica guardado mesmo depois que os dados do cliente forem apagados (LGPD)
     private String detalheParaAuditoria(Agendamento a) {
-        return "Agendamento " + a.getId() + " | " + a.getData() + " " + a.getHoraInicio()
-                + " | " + a.getProfissional().getNome();
+        // todos os profissionais dos itens (o agendamento pode ter mais de um)
+        String profissionais = a.getItens().stream().map(i -> i.getProfissional().getNome())
+                .distinct().collect(Collectors.joining(", "));
+        return "Agendamento " + a.getId() + " | " + a.getData() + " " + a.getHoraInicio() + " | " + profissionais;
     }
 
     private boolean fazOServico(Profissional p, Servico servico) {

@@ -25,14 +25,15 @@ export default function ConfigPage() {
   const { usuario, logout } = useAuth()
   const toast = useToast()
 
-  const [cfg, setCfg] = useState({ atendimento: salao.atendimento, cancelamentoHoras: salao.cancelamentoHoras, funcionariosEditamHorario: salao.funcionariosEditamHorario })
+  const [cfg, setCfg] = useState({ atendimento: salao.atendimento, cancelamentoHoras: salao.cancelamentoHoras, funcionariosEditamHorario: salao.funcionariosEditamHorario, descansoMinutos: salao.descansoMinutos ?? 60 })
   const [salvando, setSalvando] = useState(false)
   const [transfer, setTransfer] = useState('')
   const [dialogo, setDialogo] = useState(null) // 'transferir' | 'dados' | 'conta'
   const [senha, setSenha] = useState({ atual: '', nova: '' })
   const [erroSenha, setErroSenha] = useState('')
   const [problemas, setProblemas] = useState([])
-  const outros = salao.profissionais.filter((p) => p.id !== usuario.profissionalId)
+  // só quem já criou o login (com o código de convite) pode receber o cargo (D9)
+  const outros = salao.profissionais.filter((p) => p.id !== usuario.profissionalId && p.temConta)
 
   const salvarCfg = async () => {
     setSalvando(true)
@@ -90,18 +91,22 @@ export default function ConfigPage() {
       logout()
     } catch (e) { toast.error(e.message); setDialogo(null) }
   }
-  const apagarDados = async () => {
-    try { await api.delete('/painel/dados', { as: 'staff' }); toast.success('Dados apagados. O portal foi ocultado.'); setSalao((s) => ({ ...s, publico: false })); setDialogo(null) }
-    catch (e) { toast.error(e.message); setDialogo(null) }
+  // pedem a senha do dono (D2); se a senha estiver errada, o erro aparece no próprio diálogo
+  const apagarDados = async (senha) => {
+    await api.delete('/painel/dados', { as: 'staff', body: { senha } })
+    toast.success('Dados apagados. O portal foi ocultado.')
+    setSalao((s) => ({ ...s, publico: false }))
+    setDialogo(null)
   }
-  const encerrar = async () => {
-    try { await api.delete('/painel/conta', { as: 'staff' }); toast.success('Conta encerrada.'); logout() }
-    catch (e) { toast.error(e.message); setDialogo(null) }
+  const encerrar = async (senha) => {
+    await api.delete('/painel/conta', { as: 'staff', body: { senha } })
+    toast.success('Conta encerrada.')
+    logout()
   }
 
   return (
     <div style={{ maxWidth: 640 }}>
-      <Field label="transferir cargo de administrador para" hint={outros.length === 0 ? 'Cadastre outro profissional para poder transferir o cargo.' : undefined}>
+      <Field label="transferir cargo de administrador para" hint={outros.length === 0 ? 'Só pode receber o cargo quem já tem conta de acesso. O profissional cria a conta com o código de convite.' : undefined}>
         <select value={transfer} onChange={(e) => setTransfer(e.target.value)} disabled={outros.length === 0}>
           <option value="">selecione um profissional</option>
           {outros.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
@@ -117,6 +122,12 @@ export default function ConfigPage() {
       </FieldGroup>
       <Field label="antecedência mínima para o cliente cancelar">
         <CampoComSufixo type="number" inputMode="numeric" min={0} max={72} sufixo="horas antes do horário marcado" value={cfg.cancelamentoHoras} onChange={(e) => setCfg({ ...cfg, cancelamentoHoras: e.target.value })} />
+      </Field>
+      {/* D8: o descanso cabe na hora marcada na agenda do funcionário; o resto da hora fica livre para o cliente */}
+      <Field label="duração do descanso dos profissionais">
+        <select value={cfg.descansoMinutos} onChange={(e) => setCfg({ ...cfg, descansoMinutos: Number(e.target.value) })}>
+          {[15, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}
+        </select>
       </Field>
       <div className="field toggle-row">
         <label className="field-label" htmlFor="cfg-edit">funcionários podem editar os próprios horários</label>
@@ -153,11 +164,11 @@ export default function ConfigPage() {
           message="Você passará a ter acesso de funcionário e precisará entrar novamente. Esta ação só pode ser desfeita pelo novo administrador." />
       )}
       {dialogo === 'dados' && (
-        <ConfirmDialog title="Apagar todos os dados?" danger requireText="APAGAR" confirmLabel="Apagar dados" onClose={() => setDialogo(null)} onConfirm={apagarDados}
+        <ConfirmDialog title="Apagar todos os dados?" danger requireText="APAGAR" requirePassword confirmLabel="Apagar dados" onClose={() => setDialogo(null)} onConfirm={apagarDados}
           message="Serviços, combos, bloqueios e agendamentos serão apagados e o portal ficará oculto. Não dá para desfazer. Exporte o CSV antes se precisar guardar o histórico." />
       )}
       {dialogo === 'conta' && (
-        <ConfirmDialog title="Encerrar conta do salão?" danger requireText="ENCERRAR" confirmLabel="Encerrar conta" onClose={() => setDialogo(null)} onConfirm={encerrar}
+        <ConfirmDialog title="Encerrar conta do salão?" danger requireText="ENCERRAR" requirePassword confirmLabel="Encerrar conta" onClose={() => setDialogo(null)} onConfirm={encerrar}
           message="O portal sai do ar e todos os dados do salão são removidos. Não dá para desfazer." />
       )}
     </div>

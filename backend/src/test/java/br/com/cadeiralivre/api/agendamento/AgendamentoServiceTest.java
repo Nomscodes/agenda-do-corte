@@ -152,8 +152,9 @@ class AgendamentoServiceTest {
         assertEquals(dezEMeia, a.getHoraFim()); // 10:00 + 30 min do corte
         assertEquals(new BigDecimal("40.00"), a.getValor());
         assertEquals(1, a.getItens().size());
-        assertSame(rafael, a.getProfissional()); // o profissional do primeiro item é o principal
-        assertSame(corte, a.getServico());
+        // serviço e profissional ficam só no item (as colunas antigas saíram na V23)
+        assertSame(rafael, a.getItens().get(0).getProfissional());
+        assertSame(corte, a.getItens().get(0).getServico());
         // o dono fica sabendo do pedido novo
         verify(notificacaoService).paraDono(any(Agendamento.class), eq(TipoNotificacao.NOVO_AGENDAMENTO));
     }
@@ -324,7 +325,7 @@ class AgendamentoServiceTest {
     @Test
     void listarComDataTrazSoAAgendaDaqueleDia() {
         logarComoDono();
-        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(barbearia.getId(), amanha))
+        when(agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(barbearia.getId(), amanha))
                 .thenReturn(List.of(agendamentoPendente()));
 
         List<AgendamentoResponse> agenda = agendamentoService.listarDoPainel(amanha);
@@ -413,6 +414,24 @@ class AgendamentoServiceTest {
         InOrder ordem = inOrder(profissionalRepository, agendamentoRepository);
         ordem.verify(profissionalRepository).buscarComTrava(rafael.getId());
         ordem.verify(agendamentoRepository).existeConflito(rafael.getId(), amanha, StatusAgendamento.APROVADO, dezHoras, dezEMeia);
+    }
+
+    @Test
+    void aprovarComPedidoAnteriorNoMesmoHorarioDevolve409() {
+        // D7: outro cliente pediu o mesmo horário antes; o pedido mais antigo tem a vez
+        logarComoDono();
+        Agendamento pendente = agendamentoPendente();
+        when(agendamentoRepository.findByIdAndBarbeariaId(pendente.getId(), barbearia.getId())).thenReturn(Optional.of(pendente));
+        when(agendamentoRepository.existePedidoAnterior(rafael.getId(), pendente.getId(), amanha, dezHoras, dezEMeia,
+                pendente.getCriadoEm())).thenReturn(true);
+
+        ApiException erro = assertThrows(ApiException.class, () -> agendamentoService.aprovar(pendente.getId()));
+
+        assertEquals(409, erro.getStatus().value());
+        assertEquals("Existe um pedido anterior para esse horário. Responda ele primeiro.", erro.getMessage());
+        assertEquals(StatusAgendamento.PENDENTE, pendente.getStatus());
+        verify(auditoriaService, never()).registrar(any(), any());
+        verifyNoInteractions(notificacaoService);
     }
 
     @Test
@@ -606,8 +625,6 @@ class AgendamentoServiceTest {
         Agendamento a = new Agendamento();
         a.setId(UUID.randomUUID());
         a.setBarbearia(barbearia);
-        a.setServico(corte);
-        a.setProfissional(rafael);
         a.setClienteNome("Cliente Teste");
         a.setClienteTelefone("62999999999");
         a.setData(amanha);

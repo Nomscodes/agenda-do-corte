@@ -10,8 +10,6 @@ import java.util.UUID;
 
 import br.com.cadeiralivre.api.barbearia.Barbearia;
 import br.com.cadeiralivre.api.common.cripto.CriptografiaConverter;
-import br.com.cadeiralivre.api.profissional.Profissional;
-import br.com.cadeiralivre.api.servico.Servico;
 import br.com.cadeiralivre.api.usuario.Cliente;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -47,15 +45,6 @@ public class Agendamento {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "barbearia_id", nullable = false)
     private Barbearia barbearia;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "servico_id", nullable = false)
-    private Servico servico;
-
-    // profissional que vai atender: a agenda e a regra do RF21 são por profissional
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "profissional_id", nullable = false)
-    private Profissional profissional;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")

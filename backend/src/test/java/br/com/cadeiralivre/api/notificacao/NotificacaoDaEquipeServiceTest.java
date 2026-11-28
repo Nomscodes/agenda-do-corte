@@ -39,7 +39,6 @@ import br.com.cadeiralivre.api.common.exception.ApiException;
 import br.com.cadeiralivre.api.notificacao.dto.NotificacaoDaEquipeResponse;
 import br.com.cadeiralivre.api.profissional.Profissional;
 import br.com.cadeiralivre.api.profissional.ProfissionalRepository;
-import br.com.cadeiralivre.api.servico.Servico;
 import br.com.cadeiralivre.api.tenant.TenantContext;
 import br.com.cadeiralivre.api.usuario.Cliente;
 import br.com.cadeiralivre.api.usuario.DonoBarbearia;
@@ -82,15 +81,10 @@ class NotificacaoDaEquipeServiceTest {
         gabriel = profissional("Gabriel Naoki");
         diego = profissional("Diego Santos");
 
-        Servico corte = new Servico();
-        corte.setNome("Corte");
-
         // Marcos pediu Corte + Barba com o Diego em 20/11 às 10:00
         agendamento = new Agendamento();
         agendamento.setId(UUID.randomUUID());
         agendamento.setBarbearia(barbearia);
-        agendamento.setServico(corte);
-        agendamento.setProfissional(diego);
         agendamento.setClienteNome("Marcos Silva");
         agendamento.setData(LocalDate.of(2026, 11, 20));
         agendamento.setHoraInicio(LocalTime.of(10, 0));

@@ -6,6 +6,40 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.10.0] - 2026-11-28
+
+Versão promovida para a branch `homologacao` antes do deploy: resolve as pendências levantadas pela equipe na revisão do projeto (documento V8) e tira o modo simulado do frontend.
+
+### Adicionado
+- Teste de integração do cadastro do cliente com PostgreSQL real (C-01), com Testcontainers (#86)
+- Script para povoar o banco pela API com barbearias de demonstração, só quando o banco está vazio (#90)
+- Botão Sair na busca e nas páginas do salão, e aviso de sessão ativa na área do cliente (#90)
+- Fila dos pedidos pendentes por ordem de chegada: o pedido mais novo do mesmo horário espera o anterior (D7) (#112)
+- Duração do descanso do profissional configurável (15, 30, 45 ou 60 minutos) nas Configurações (D8) (#109, #110, #111)
+- Controle de destaque do serviço no formulário do painel (D12) (#107, #108)
+- Avisos do salão ao cliente: horário cancelado quando o salão apaga os dados ou encerra a conta (D3) e aviso quando fecha o dia, dá folga ou desativa o profissional (D1) (#102 a #106)
+- Testes de integração da transferência do administrador e do fluxo de agendamento com PostgreSQL real (#97, #122)
+
+### Alterado
+- Apagar os dados e encerrar a conta do salão pedem a senha do dono (D2) (#99, #100)
+- Transferir o cargo de administrador só para quem tem conta, trocando o papel do login entre dono e funcionário (D9) (#97, #98)
+- Excluir a conta do cliente respeita o prazo de cancelamento do salão (D4) (#101)
+- Alerta do funcionário só aceita os motivos da lista fechada, com descrição de até 300 caracteres (D5) (#93, #94)
+- Aviso de horário cancelado diz "cancelado pelo profissional", como no RF23 (#118)
+- O agendamento passa a guardar serviços e profissionais só nos itens; a V23 remove as colunas antigas `servico_id` e `profissional_id` (#119 a #122)
+- Documentação atualizada: README (testes, cobertura e variáveis), dicionário de dados e DER até a V23, OpenAPI conferido com o backend (#88, #91, #115, #116, #117, #123, #124)
+
+### Corrigido
+- Agenda do funcionário mostra o status real e o pedido pendente diferente do aprovado (#93)
+- Texto do alerta do funcionário não estoura mais a coluna do banco (#94)
+- Recuperação de senha responde igual com ou sem conta cadastrada (D10) (#95, #96)
+- Editar um serviço pelo painel não apaga mais a descrição (#107)
+- Disponibilidade simples confere todos os profissionais de um combo (#119)
+
+### Removido
+- Modo simulado (API mock) e barra de protótipo do frontend; os dados de teste ficam só nos testes (#90)
+- Variável `API_KEYS`, que nenhum código usava (#117)
+
 ## [0.9.0] - 2026-11-15
 
 Versão promovida para a branch `homologacao`, usada na validação do projeto com o professor da matéria (16/11/2026).
@@ -75,6 +109,7 @@ Backend, frontend e banco de dados integrados e rodando em ambiente local.
 - Envio de e-mail e WhatsApp (fora do escopo da V7)
 - Armazenamento das fotos enviadas na avaliação
 
-[Não lançado]: https://github.com/Nomscodes/cadeira-livre/compare/v0.9.0...HEAD
+[Não lançado]: https://github.com/Nomscodes/cadeira-livre/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Nomscodes/cadeira-livre/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Nomscodes/cadeira-livre/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Nomscodes/cadeira-livre/releases/tag/v0.8.0

@@ -54,8 +54,8 @@ describe('autenticacao', () => {
     await expect(api.post('/auth/cadastro', dados)).rejects.toMatchObject({ status: 422 })
     const s = await api.post('/auth/cadastro', { ...dados, aceitouTermos: true })
     expect(s.usuario).toMatchObject({ nome: 'Joao Silva', papel: 'DONO', barbeariaId: expect.any(String) })
-    const r = await api.get('/saloes/painel-salao').catch((e) => e)
-    expect(r.slug).toBe('painel-salao') // slug reservado ganha sufixo
+    const r = await api.get('/saloes/barbearia-painel').catch((e) => e)
+    expect(r.slug).toBe('barbearia-painel') // slug reservado ganha o prefixo barbearia-, como no backend
     expect(r.publico).toBe(false)
     await expect(api.post('/auth/cadastro', { ...dados, aceitouTermos: true })).rejects.toMatchObject({ status: 409 })
   })

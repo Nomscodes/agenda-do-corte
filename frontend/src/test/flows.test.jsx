@@ -173,11 +173,12 @@ describe('login', () => {
     await user.click(await screen.findByRole('link', { name: 'esqueci minha senha' }))
     expect(await screen.findByRole('heading', { name: 'Recuperar senha' })).toBeInTheDocument()
 
-    // e-mail que nao existe oferece o cadastro
+    // e-mail que nao existe recebe a mesma resposta: a tela nao revela quem tem cadastro
     await user.type(screen.getByLabelText('e-mail cadastrado'), 'ninguem@teste.com')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('Este e-mail não está cadastrado.', {}, espera)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Tentar outro e-mail' }))
+    expect(await screen.findByText('Se ninguem@teste.com tiver cadastro, enviamos um código de recuperação para ele.', {}, espera)).toBeInTheDocument()
+    expect(screen.queryByText(/não está cadastrado/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'recomeçar com outro e-mail' }))
 
     // a cliente de teste recebe o codigo e troca a senha
     await user.clear(screen.getByLabelText('e-mail cadastrado'))
@@ -391,6 +392,26 @@ describe('painel do responsavel', () => {
     expect(await screen.findByText('Hidratação', {}, espera)).toBeInTheDocument()
     expect(screen.getByText(/R\$ 55,50/)).toBeInTheDocument()
   })
+  it('o dono desmarca o destaque do servico e ele sai dos destaques do portal', async () => {
+    const user = userEvent.setup()
+    await entrarAdmin()
+    const view = abrir('/painel/servicos')
+    await user.click(await screen.findByRole('button', { name: /^Barba/ }, espera))
+    const d = await screen.findByRole('dialog')
+    const destaque = within(d).getByLabelText('mostrar em Serviços em destaque no portal')
+    expect(destaque).toBeChecked() // os servicos nascem em destaque
+    await user.click(destaque)
+    await user.click(within(d).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Serviço atualizado.', {}, espera)).toBeInTheDocument()
+    expect(getDb().servicos.find((s) => s.id === 'sv2').destaque).toBe(false)
+    view.unmount()
+
+    // no portal, "Servicos em destaque" mostra so os que continuam marcados
+    abrir('/barbearia-do-rafael')
+    const secao = (await screen.findByRole('heading', { name: 'Serviços em destaque' }, espera)).closest('section')
+    expect(within(secao).getByText('Corte de cabelo')).toBeInTheDocument()
+    expect(within(secao).queryByText('Barba')).not.toBeInTheDocument()
+  })
   it('modal de servico valida campos', async () => {
     const user = userEvent.setup()
     await entrarAdmin()
@@ -411,7 +432,23 @@ describe('painel do responsavel', () => {
     const botao = within(d).getByRole('button', { name: 'Apagar dados' })
     expect(botao).toBeDisabled()
     await user.type(within(d).getByLabelText(/digite APAGAR/), 'apagar')
+    // so a palavra nao basta: tambem pede a senha do dono (D2)
+    expect(botao).toBeDisabled()
+    await user.type(within(d).getByLabelText('Sua senha'), 'senha-errada')
     expect(botao).toBeEnabled()
+
+    // senha errada: o erro aparece no dialogo e nada e apagado
+    await user.click(botao)
+    expect(await within(d).findByRole('alert')).toHaveTextContent('A senha está incorreta.')
+    expect(getDb().servicos.some((s) => s.salaoId === 's1')).toBe(true)
+
+    // senha certa: apaga e fecha o dialogo
+    await user.clear(within(d).getByLabelText('Sua senha'))
+    await user.type(within(d).getByLabelText('Sua senha'), 'admin')
+    await user.click(botao)
+    expect(await screen.findByText('Dados apagados. O portal foi ocultado.', {}, espera)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(getDb().servicos.some((s) => s.salaoId === 's1')).toBe(false)
   })
 })
 
@@ -469,6 +506,33 @@ describe('agenda do funcionario', () => {
       await user.click(within(alerta).getByRole('button', { name: 'Enviar alerta' }))
       expect(await screen.findByText('Alerta enviado ao responsável.', {}, espera)).toBeInTheDocument()
     }
+  })
+  it('mostra o status que vem da API e o pedido pendente diferente do agendado', async () => {
+    const user = userEvent.setup()
+    // o primeiro agendamento do Rafael passa a ser um pedido que o dono ainda não aprovou
+    const ag = getDb().agendamentos.find((a) => a.id === 'a1')
+    ag.status = 'PENDENTE'
+    save()
+    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    abrir('/agenda')
+    const cal = await screen.findByRole('group', { name: 'Escolha o dia' }, espera)
+    // o pedido pode cair no mês seguinte
+    const hoje = new Date()
+    const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
+    if (!ag.data.startsWith(mesAtual)) await user.click(within(cal).getByRole('button', { name: 'Próximo mês' }))
+    await user.click(within(cal).getByRole('button', { name: new RegExp(`^${Number(ag.data.slice(8))} de `) }))
+
+    const slot = await screen.findByRole('button', { name: /10:00\s*pendente/ }, espera)
+    expect(slot).toHaveClass('pending')
+    await user.click(slot)
+    const dlg = await screen.findByRole('dialog')
+    expect(within(dlg).getByText('pendente')).toBeInTheDocument()
+    expect(within(dlg).queryByText('confirmado')).not.toBeInTheDocument()
+
+    // a descrição do alerta segue o limite do backend (300 caracteres)
+    await user.click(within(dlg).getByRole('button', { name: 'Alertar sobre este cliente' }))
+    const alerta = await screen.findByRole('dialog')
+    expect(within(alerta).getByLabelText(/descreva com suas palavras/)).toHaveAttribute('maxLength', '300')
   })
 })
 
@@ -540,6 +604,37 @@ describe('configuracoes: campo de antecedencia', () => {
     expect(campo).toHaveClass('input-xs')
     expect(campo).toHaveValue(4)
     expect(screen.getByText('horas antes do horário marcado')).toBeInTheDocument()
+  })
+  it('o administrador escolhe a duracao do descanso dos profissionais', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    abrir('/painel/configuracoes')
+    const duracao = await screen.findByLabelText('duração do descanso dos profissionais', {}, espera)
+    expect(duracao).toHaveValue('60') // padrão: 1 hora, como antes
+    expect(within(duracao).getAllByRole('option').map((o) => o.textContent)).toEqual(['15 minutos', '30 minutos', '45 minutos', '60 minutos'])
+    await user.selectOptions(duracao, '30')
+    await user.click(screen.getByRole('button', { name: 'Salvar configurações' }))
+    expect(await screen.findByText('Configurações salvas.', {}, espera)).toBeInTheDocument()
+    expect(getDb().saloes.find((s) => s.id === 's1').descansoMinutos).toBe(30)
+  })
+  it('so oferece o cargo de administrador para quem tem conta de acesso', async () => {
+    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    // ninguem alem do Rafael criou o login ainda: a lista fica vazia e a tela explica o motivo
+    const view = abrir('/painel/configuracoes')
+    const lista = await screen.findByLabelText('transferir cargo de administrador para', {}, espera)
+    expect(lista).toBeDisabled()
+    expect(screen.getByText(/Só pode receber o cargo quem já tem conta de acesso/)).toBeInTheDocument()
+    view.unmount()
+
+    // depois que a profissional p2 cria a conta com o convite, ela aparece na lista
+    const p2 = getDb().profissionais.find((p) => p.id === 'p2')
+    getDb().usuarios.push({ id: 'u-p2', nome: p2.nome, email: 'p2@teste.com', senha: '12345678', papel: 'funcionario', salaoId: 's1', profissionalId: 'p2' })
+    save()
+    abrir('/painel/configuracoes')
+    const lista2 = await screen.findByLabelText('transferir cargo de administrador para', {}, espera)
+    expect(lista2).toBeEnabled()
+    expect(within(lista2).getByRole('option', { name: p2.nome })).toBeInTheDocument()
+    expect(within(lista2).getAllByRole('option')).toHaveLength(2) // "selecione" + p2
   })
 })
 

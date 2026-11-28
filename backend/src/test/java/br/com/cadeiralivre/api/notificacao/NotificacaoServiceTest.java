@@ -39,7 +39,6 @@ import br.com.cadeiralivre.api.barbearia.Barbearia;
 import br.com.cadeiralivre.api.common.exception.ApiException;
 import br.com.cadeiralivre.api.notificacao.dto.NotificacaoResponse;
 import br.com.cadeiralivre.api.profissional.Profissional;
-import br.com.cadeiralivre.api.servico.Servico;
 import br.com.cadeiralivre.api.tenant.TenantContext;
 import br.com.cadeiralivre.api.usuario.Cliente;
 import br.com.cadeiralivre.api.usuario.DonoBarbearia;
@@ -74,9 +73,6 @@ class NotificacaoServiceTest {
         gabriel = new Cliente();
         gabriel.setId(UUID.randomUUID());
 
-        Servico corte = new Servico();
-        corte.setNome("Corte");
-
         Profissional diego = new Profissional();
         diego.setNome("Diego Santos");
 
@@ -85,8 +81,7 @@ class NotificacaoServiceTest {
         agendamento.setId(UUID.randomUUID());
         agendamento.setBarbearia(barbearia);
         agendamento.setCliente(gabriel);
-        agendamento.setServico(corte);
-        agendamento.setProfissional(diego);
+        agendamento.adicionarItem(item(diego)); // o serviço e o profissional ficam no item
         agendamento.setClienteNome("Gabriel Naoki");
         agendamento.setData(LocalDate.of(2026, 11, 12));
         agendamento.setHoraInicio(LocalTime.of(14, 0));
@@ -131,6 +126,7 @@ class NotificacaoServiceTest {
         Profissional diego = profissionalComConta("Diego Santos", new Funcionario());
         Profissional donoGabriel = profissionalComConta("Gabriel Naoki", new DonoBarbearia());
         Profissional ana = profissionalComConta("Ana Lima", null);
+        agendamento.getItens().clear(); // troca o item padrão pelos itens deste teste
         agendamento.adicionarItem(item(diego));
         agendamento.adicionarItem(item(diego));
         agendamento.adicionarItem(item(donoGabriel));
@@ -147,7 +143,7 @@ class NotificacaoServiceTest {
 
     @Test
     void textoUsaONomeSocialDoProfissionalQuandoTiver() {
-        agendamento.getProfissional().setNomeSocial("Diego");
+        agendamento.getItens().get(0).getProfissional().setNomeSocial("Diego");
 
         NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.HORARIO_APROVADO));
 
@@ -165,6 +161,7 @@ class NotificacaoServiceTest {
         combo.setNome("Corte + Barba");
         AgendamentoItem sobrancelha = item(lucas);
         sobrancelha.setNome("Sobrancelha");
+        agendamento.getItens().clear(); // troca o item padrão pelos itens deste teste
         agendamento.adicionarItem(combo);
         agendamento.adicionarItem(sobrancelha);
 
@@ -182,6 +179,81 @@ class NotificacaoServiceTest {
 
         assertEquals("Novo atendimento na sua agenda", r.titulo());
         assertEquals("Gabriel Naoki marcou Corte com você em 12/11 às 14:00.", r.texto());
+    }
+
+    @Test
+    void cancelamentoPeloSalaoGuardaOTextoSemOAgendamento() {
+        notificacaoService.cancelamentoPeloSalao(agendamento);
+
+        ArgumentCaptor<Notificacao> salva = ArgumentCaptor.forClass(Notificacao.class);
+        verify(notificacaoRepository).save(salva.capture());
+        Notificacao n = salva.getValue();
+        assertEquals(TipoNotificacao.HORARIO_CANCELADO_PELO_SALAO, n.getTipo());
+        assertSame(gabriel, n.getCliente());
+        assertNull(n.getBarbearia());
+        // o agendamento vai ser apagado: o aviso fica só com o texto, sem o nome do cliente
+        assertNull(n.getAgendamento());
+        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Teste - Gabriel Naoki foi cancelado pelo profissional.",
+                n.getTexto());
+        assertEquals(agora, n.getCriadaEm());
+    }
+
+    @Test
+    void cancelamentoPeloSalaoNaoAvisaQuemAgendouSemConta() {
+        agendamento.setCliente(null);
+
+        notificacaoService.cancelamentoPeloSalao(agendamento);
+
+        verify(notificacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void avisoDoSalaoFicaLigadoAoAgendamentoComOTextoPronto() {
+        notificacaoService.avisoDoSalao(agendamento, "A Barbearia Teste não vai abrir em 12/11. Seu horário das 14:00 continua marcado.");
+
+        ArgumentCaptor<Notificacao> salva = ArgumentCaptor.forClass(Notificacao.class);
+        verify(notificacaoRepository).save(salva.capture());
+        Notificacao n = salva.getValue();
+        assertEquals(TipoNotificacao.AVISO_DO_SALAO, n.getTipo());
+        assertSame(gabriel, n.getCliente());
+        assertSame(agendamento, n.getAgendamento()); // o horário continua existindo (D1)
+        assertEquals("A Barbearia Teste não vai abrir em 12/11. Seu horário das 14:00 continua marcado.", n.getTexto());
+    }
+
+    @Test
+    void avisoDoSalaoNaoVaiParaQuemAgendouSemConta() {
+        agendamento.setCliente(null);
+
+        notificacaoService.avisoDoSalao(agendamento, "qualquer texto");
+
+        verify(notificacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void avisoDeHorarioJaApagadoUsaOTextoGuardado() {
+        // o salão apagou os dados: o agendamento não existe mais, só o texto que ficou guardado (V21)
+        Notificacao n = notificacao(TipoNotificacao.HORARIO_CANCELADO_PELO_SALAO);
+        n.setAgendamento(null);
+        n.setTexto("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo profissional.");
+
+        NotificacaoResponse r = NotificacaoResponse.de(n);
+
+        assertEquals("Horário cancelado pelo profissional", r.titulo());
+        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Naoki foi cancelado pelo profissional.", r.texto());
+        assertNull(r.agendamentoId());
+        assertFalse(r.lida());
+    }
+
+    @Test
+    void avisoDoSalaoComAgendamentoUsaOTextoGuardadoEMantemOAgendamento() {
+        Notificacao n = notificacao(TipoNotificacao.AVISO_DO_SALAO);
+        n.setTexto("A Barbearia Naoki não vai atender em 12/11 (Feriado). Seu horário das 14:00 continua marcado.");
+
+        NotificacaoResponse r = NotificacaoResponse.de(n);
+
+        assertEquals("Aviso do salão", r.titulo());
+        assertEquals("A Barbearia Naoki não vai atender em 12/11 (Feriado). Seu horário das 14:00 continua marcado.", r.texto());
+        assertEquals(agendamento.getId(), r.agendamentoId());
     }
 
     @Test

@@ -47,9 +47,10 @@ route('POST', '/auth/cadastro', ({ body }) => {
   if (body.aceitouTermos !== true) throw new ApiError(422, 'Aceite os termos de uso e a política de privacidade.')
   if (emailEmUso(email)) throw new ApiError(409, 'Este e-mail já está cadastrado.')
 
-  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'avaliar', 'painel', 'agenda', 'api']
-  let base = slugify(body.razaoSocial || body.nome) || 'meu-salao'
-  if (RESERVADOS.includes(base)) base = `${base}-salao`
+  // mesma regra do backend (Slugs.java): rota fixa do front ganha o prefixo barbearia-
+  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'avaliar', 'painel', 'agenda', 'api', 'auth', 'saloes']
+  let base = slugify(body.razaoSocial || body.nome) || 'barbearia'
+  if (RESERVADOS.includes(base)) base = `barbearia-${base}`
   let slug = base
   let n = 2
   while (db().saloes.some((s) => s.slug === slug)) slug = `${base}-${n++}`
@@ -83,10 +84,8 @@ const contaPorEmail = (email) => {
   const e = norm(email).trim()
   return db().usuarios.find((u) => norm(u.email) === e) || db().clientes.find((c) => norm(c.email) === e)
 }
-route('POST', '/auth/recuperar', ({ body }) => {
-  if (!contaPorEmail(body.email)) throw new ApiError(404, 'Este e-mail não está cadastrado.')
-  return null
-})
+// como no backend, responde igual com ou sem conta (não revela quem tem cadastro)
+route('POST', '/auth/recuperar', () => null)
 route('POST', '/auth/recuperar/codigo', ({ body }) => {
   if (String(body.codigo || '').trim() !== CODIGO_TESTE) throw new ApiError(422, 'Código incorreto. Confira o e-mail e tente de novo.')
   return null
@@ -379,7 +378,8 @@ route('GET', '/painel/portal', (ctx) => {
   const s = salaoDoStaff(u)
   return {
     ...s,
-    profissionais: db().profissionais.filter((p) => p.salaoId === s.id).map((p) => ({ id: p.id, nome: p.nome })),
+    // temConta: o profissional já criou o login (como no backend)
+    profissionais: db().profissionais.filter((p) => p.salaoId === s.id).map((p) => ({ id: p.id, nome: p.nome, temConta: db().usuarios.some((x) => x.profissionalId === p.id) })),
   }
 })
 route('PUT', '/painel/portal', (ctx) => {
@@ -449,7 +449,7 @@ function vincularServico(servicoId, profIds) {
 route('POST', '/painel/servicos', (ctx) => {
   const s = salaoDoStaff(requireAdmin(ctx))
   validarServico(ctx.body)
-  const v = { id: nextId('sv'), salaoId: s.id, nome: ctx.body.nome.trim(), preco: Number(ctx.body.preco), duracao: Number(ctx.body.duracao), profissionalIds: ctx.body.profissionalIds || [], destaque: true }
+  const v = { id: nextId('sv'), salaoId: s.id, nome: ctx.body.nome.trim(), preco: Number(ctx.body.preco), duracao: Number(ctx.body.duracao), profissionalIds: ctx.body.profissionalIds || [], destaque: ctx.body.destaque ?? true }
   db().servicos.push(v)
   vincularServico(v.id, v.profissionalIds)
   save()
@@ -461,6 +461,7 @@ route('PUT', '/painel/servicos/:id', (ctx) => {
   if (!v) throw new ApiError(404, 'Serviço não encontrado.')
   validarServico(ctx.body)
   Object.assign(v, { nome: ctx.body.nome.trim(), preco: Number(ctx.body.preco), duracao: Number(ctx.body.duracao), profissionalIds: ctx.body.profissionalIds || [] })
+  if (ctx.body.destaque != null) v.destaque = ctx.body.destaque // como no backend: sem o campo, fica como está
   vincularServico(v.id, v.profissionalIds)
   save()
   return v
@@ -587,7 +588,11 @@ route('PUT', '/painel/configuracoes', (ctx) => {
   const s = salaoDoStaff(requireAdmin(ctx))
   const h = Number(ctx.body.cancelamentoHoras)
   if (!(h >= 0 && h <= 72)) throw new ApiError(422, 'Informe as horas de antecedência entre 0 e 72.')
+  // como no backend: 15, 30, 45 ou 60 minutos; sem o campo, fica como está
+  const d = ctx.body.descansoMinutos
+  if (d != null && ![15, 30, 45, 60].includes(d)) throw new ApiError(422, 'Escolha 15, 30, 45 ou 60 minutos de descanso.')
   Object.assign(s, { atendimento: ctx.body.atendimento, cancelamentoHoras: h, funcionariosEditamHorario: !!ctx.body.funcionariosEditamHorario })
+  if (d != null) s.descansoMinutos = d
   save()
   return null
 })
@@ -596,10 +601,12 @@ route('POST', '/painel/configuracoes/transferir-admin', (ctx) => {
   const s = salaoDoStaff(u)
   const alvo = db().profissionais.find((p) => p.id === ctx.body.profissionalId && p.salaoId === s.id)
   if (!alvo) throw new ApiError(404, 'Profissional não encontrado.')
+  // como no backend: só quem já tem conta de acesso recebe o cargo
+  const dest = db().usuarios.find((x) => x.profissionalId === alvo.id)
+  if (!dest) throw new ApiError(422, 'Este profissional ainda não tem conta de acesso. Ele precisa criar a conta com o código de convite antes.')
   s.adminIds = [alvo.id]
   u.papel = 'funcionario'
-  const dest = db().usuarios.find((x) => x.profissionalId === alvo.id)
-  if (dest) dest.papel = 'administrador'
+  dest.papel = 'administrador'
   save()
   return null
 })
@@ -610,8 +617,15 @@ route('POST', '/painel/senha', (ctx) => {
   if (!u.apelidos?.length) { u.senha = ctx.body.nova; save() } // contas de teste mantem a senha
   return null
 })
+// como no backend, apagar e encerrar pedem a senha de quem está logado (D2)
+function conferirSenha(u, senha) {
+  if (!senha) throw new ApiError(400, 'Não foi possível ler os dados enviados. Confira o formato do JSON, das datas e dos horários.')
+  if (senha !== u.senha) throw new ApiError(422, 'A senha está incorreta.')
+}
 route('DELETE', '/painel/dados', (ctx) => {
-  const s = salaoDoStaff(requireAdmin(ctx))
+  const u = requireAdmin(ctx)
+  conferirSenha(u, ctx.body?.senha)
+  const s = salaoDoStaff(u)
   db().agendamentos = db().agendamentos.filter((a) => a.salaoId !== s.id)
   db().servicos = db().servicos.filter((v) => v.salaoId !== s.id)
   db().combos = db().combos.filter((c) => c.salaoId !== s.id)
@@ -622,6 +636,7 @@ route('DELETE', '/painel/dados', (ctx) => {
 })
 route('DELETE', '/painel/conta', (ctx) => {
   const u = requireAdmin(ctx)
+  conferirSenha(u, ctx.body?.senha)
   const s = salaoDoStaff(u)
   const id = s.id
   db().saloes = db().saloes.filter((x) => x.id !== id)
@@ -708,7 +723,7 @@ route('GET', '/agenda', (ctx) => {
     profissional: { id: p.id, nome: nomeProf(p) || p.nome, horarios: p.horarios },
     podeEditar: !!s.funcionariosEditamHorario,
     agendamentos: meus.map((a) => ({
-      id: a.id, data: a.data, hora: a.hora, duracao: a.duracao, cliente: a.clienteNome, servicos: textoItens(a),
+      id: a.id, data: a.data, hora: a.hora, duracao: a.duracao, cliente: a.clienteNome, servicos: textoItens(a), status: statusEfetivo(a),
       colegas: [...new Set(a.itens.map((i) => i.profissionalId))].filter((id) => id !== p.id).map((id) => nomeProf(db().profissionais.find((x) => x.id === id))),
     })),
     descansos: db().descansos.filter((d) => d.profissionalId === p.id && d.data.startsWith(mes)).map(({ data, hora }) => ({ data, hora })),
@@ -762,9 +777,13 @@ route('PUT', '/agenda/descansos', (ctx) => {
   save()
   return null
 })
+const MOTIVOS_DO_ALERTA = ['Não pagou o último serviço', 'Não me sinto seguro(a) com esse cliente', 'Cliente agressivo', 'Outro (descrever abaixo)']
 route('POST', '/agenda/alertas', (ctx) => {
   const u = requireStaff(ctx)
   if (!ctx.body.motivo) throw new ApiError(422, 'Escolha o motivo do alerta.')
+  // mesmas regras do backend: motivo da lista fechada e descrição de até 300 caracteres
+  if (!MOTIVOS_DO_ALERTA.includes(ctx.body.motivo)) throw new ApiError(422, 'Escolha um dos motivos da lista.')
+  if ((ctx.body.descricao || '').trim().length > 300) throw new ApiError(422, 'A descrição pode ter até 300 caracteres.')
   db().alertas.push({ id: nextId('al'), salaoId: u.salaoId, agendamentoId: ctx.body.agendamentoId, motivo: ctx.body.motivo, descricao: ctx.body.descricao || '' })
   const ag = db().agendamentos.find((a) => a.id === ctx.body.agendamentoId)
   db().notificacoes.push({
