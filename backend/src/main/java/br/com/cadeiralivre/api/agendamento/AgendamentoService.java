@@ -143,7 +143,7 @@ public class AgendamentoService {
         UUID barbeariaId = TenantContext.require();
         List<Agendamento> agendamentos = data == null
                 ? agendamentoRepository.findAllByBarbeariaIdOrderByDataDescHoraInicioDesc(barbeariaId)
-                : agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAscProfissionalNomeAsc(barbeariaId, data);
+                : agendamentoRepository.findAllByBarbeariaIdAndDataOrderByHoraInicioAsc(barbeariaId, data);
         return agendamentos.stream().map(AgendamentoResponse::de).toList();
     }
 
