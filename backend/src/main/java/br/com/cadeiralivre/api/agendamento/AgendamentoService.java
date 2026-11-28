@@ -162,6 +162,11 @@ public class AgendamentoService {
                     StatusAgendamento.APROVADO, a.getHoraInicio(), a.getHoraFim())) {
                 throw ApiException.conflito("O profissional já tem um agendamento aprovado nesse horário.");
             }
+            // D7: fila por ordem de chegada; se outro pedido pendente disputa o mesmo horário e chegou antes, ele tem a vez
+            if (agendamentoRepository.existePedidoAnterior(profissionalId, a.getId(), a.getData(),
+                    a.getHoraInicio(), a.getHoraFim(), a.getCriadoEm())) {
+                throw ApiException.conflito("Existe um pedido anterior para esse horário. Responda ele primeiro.");
+            }
         }
         a.setStatus(StatusAgendamento.APROVADO);
         auditoriaService.registrar(AcaoAuditoria.AGENDAMENTO_APROVADO, detalheParaAuditoria(a));
