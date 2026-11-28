@@ -85,8 +85,6 @@ class ClienteAgendamentoServiceTest {
         agendamento = new Agendamento();
         agendamento.setId(UUID.randomUUID());
         agendamento.setBarbearia(barbearia);
-        agendamento.setServico(corte);
-        agendamento.setProfissional(rafael);
         agendamento.setData(LocalDate.of(2026, 11, 11));
         agendamento.setHoraInicio(LocalTime.of(10, 0));
         agendamento.setHoraFim(LocalTime.of(10, 30));
