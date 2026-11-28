@@ -30,12 +30,10 @@ public record NotificacaoResponse(UUID id, TipoNotificacao tipo, String titulo, 
                     null, n.getCriadaEm(), n.getLidaEm() != null);
         }
         String cliente = a.getClienteNome();
-        // todos os itens do atendimento (combo + serviço avulso, um ou mais profissionais), como nos detalhes do modal;
-        // agendamento antigo sem itens usa o serviço e o profissional principais
-        String servico = a.getItens().isEmpty() ? a.getServico().getNome()
-                : a.getItens().stream().map(AgendamentoItem::getNome).collect(Collectors.joining(" + "));
-        String profissional = a.getItens().isEmpty() ? nome(a.getProfissional())
-                : a.getItens().stream().map(i -> nome(i.getProfissional())).distinct().collect(Collectors.joining(", "));
+        // todos os itens do atendimento (combo + serviço avulso, um ou mais profissionais), como nos detalhes do modal
+        String servico = a.getItens().stream().map(AgendamentoItem::getNome).collect(Collectors.joining(" + "));
+        String profissional = a.getItens().stream().map(i -> nome(i.getProfissional())).distinct()
+                .collect(Collectors.joining(", "));
         String dia = a.getData().format(DIA);
         String hora = a.getHoraInicio().format(HORA);
 
