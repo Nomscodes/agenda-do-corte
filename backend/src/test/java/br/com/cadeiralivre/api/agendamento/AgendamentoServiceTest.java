@@ -152,8 +152,9 @@ class AgendamentoServiceTest {
         assertEquals(dezEMeia, a.getHoraFim()); // 10:00 + 30 min do corte
         assertEquals(new BigDecimal("40.00"), a.getValor());
         assertEquals(1, a.getItens().size());
-        assertSame(rafael, a.getProfissional()); // o profissional do primeiro item é o principal
-        assertSame(corte, a.getServico());
+        // serviço e profissional ficam só no item (as colunas antigas saíram na V23)
+        assertSame(rafael, a.getItens().get(0).getProfissional());
+        assertSame(corte, a.getItens().get(0).getServico());
         // o dono fica sabendo do pedido novo
         verify(notificacaoService).paraDono(any(Agendamento.class), eq(TipoNotificacao.NOVO_AGENDAMENTO));
     }
@@ -624,8 +625,6 @@ class AgendamentoServiceTest {
         Agendamento a = new Agendamento();
         a.setId(UUID.randomUUID());
         a.setBarbearia(barbearia);
-        a.setServico(corte);
-        a.setProfissional(rafael);
         a.setClienteNome("Cliente Teste");
         a.setClienteTelefone("62999999999");
         a.setData(amanha);
