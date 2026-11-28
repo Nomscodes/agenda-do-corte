@@ -109,9 +109,8 @@ public class NotificacaoService {
     @Transactional
     public void cancelamentoPeloSalao(Agendamento agendamento) {
         if (agendamento.getCliente() == null) return;
-        String servicos = agendamento.getItens().isEmpty() ? agendamento.getServico().getNome()
-                : agendamento.getItens().stream().map(AgendamentoItem::getNome).distinct()
-                        .collect(Collectors.joining(" + "));
+        String servicos = agendamento.getItens().stream().map(AgendamentoItem::getNome).distinct()
+                .collect(Collectors.joining(" + "));
         String texto = "Seu horário de " + servicos + " em " + agendamento.getData().format(DIA)
                 + " às " + agendamento.getHoraInicio().format(HORA) + " na "
                 + agendamento.getBarbearia().getNomeFantasia() + " foi cancelado pelo profissional.";
