@@ -180,7 +180,7 @@ describe('sino do cliente com os avisos do salao', () => {
     window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'token-do-gabriel', usuario: { nome: 'Gabriel Naoki' } }))
     const agora = new Date().toISOString()
     const fetchFalso = vi.fn(async () => resposta(200, [
-      { id: 'n1', tipo: 'HORARIO_CANCELADO_PELO_SALAO', titulo: 'Horário cancelado pelo salão', texto: 'Seu horário de Corte em 30/11 às 09:00 na Barbearia Naoki foi cancelado pelo salão.', agendamentoId: null, criadaEm: agora, lida: false },
+      { id: 'n1', tipo: 'HORARIO_CANCELADO_PELO_SALAO', titulo: 'Horário cancelado pelo profissional', texto: 'Seu horário de Corte em 30/11 às 09:00 na Barbearia Naoki foi cancelado pelo profissional.', agendamentoId: null, criadaEm: agora, lida: false },
       { id: 'n2', tipo: 'AVISO_DO_SALAO', titulo: 'Aviso do salão', texto: 'A Barbearia Naoki não vai abrir em 01/12. Seu horário das 09:00 continua marcado.', agendamentoId: 'a1', criadaEm: agora, lida: false },
     ]))
     await apiReal(fetchFalso)
@@ -191,7 +191,7 @@ describe('sino do cliente com os avisos do salao', () => {
     render(<MemoryRouter><ClienteNotificationBell /></MemoryRouter>)
     await user.click(await screen.findByRole('button', { name: 'Notificações, 2 não lidas' }))
 
-    const cancelado = screen.getByRole('menuitem', { name: /Horário cancelado pelo salão/ })
+    const cancelado = screen.getByRole('menuitem', { name: /Horário cancelado pelo profissional/ })
     expect(within(cancelado).getByText('cancelado')).toBeInTheDocument()
     const aviso = screen.getByRole('menuitem', { name: /Aviso do salão/ })
     expect(within(aviso).getByText('aviso')).toBeInTheDocument()
