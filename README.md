@@ -138,7 +138,6 @@ As variáveis ficam em arquivos `.env`, que **nunca** devem ser versionados. Use
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexão com o PostgreSQL |
 | `JWT_SECRET` | Chave para assinar os tokens JWT |
 | `CRYPTO_KEY` | Chave da criptografia de e-mail e telefone |
-| `API_KEYS` | Chaves de acesso a serviços externos |
 | `PORT` | Porta em que a API será executada (padrão 8080) |
 | `CORS_ORIGINS` | Endereço do frontend que pode chamar a API |
 
@@ -228,13 +227,13 @@ As demais contas (donos e clientes de outros salões) aparecem na saída do scri
 
 | Parte | Comando | Resultado atual |
 |---|---|---|
-| Backend | `cd backend` e `mvnw test` | 312 testes: 311 passam e 1 está desativado |
-| Frontend | `cd frontend` e `npm test` | 126 testes passando |
+| Backend | `cd backend` e `mvnw test` | 340 testes: 339 passam e 1 está desativado |
+| Frontend | `cd frontend` e `npm test` | 131 testes passando |
 | Build do frontend | `cd frontend` e `npm run build` | sem erros |
 
 Os testes do frontend usam dados simulados dentro dos próprios testes e não precisam do backend.
 
-A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na v0.9.0, o backend tem **89%** de cobertura de instruções e **85%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`).
+A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (28/11/2026), o backend tem **92%** de cobertura de instruções e **85%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`).
 
 > O JaCoCo não gera o relatório em pastas com acento no caminho. Nesse caso, use uma letra de unidade temporária, por exemplo `subst X: "C:\caminho\do\cadeira-livre"`, e rode os testes a partir de `X:`.
 
@@ -259,6 +258,9 @@ mvnw clean test "-Dtest=ClienteAgendamentoServiceTest#cancelarPendenteMudaParaCa
 # só o teste de integração C-01 (com o Docker Desktop aberto)
 mvnw clean test "-Dtest=CadastroClienteIntegracaoTest"
 
+# só o teste de integração da transferência do administrador (com o Docker Desktop aberto)
+mvnw clean test "-Dtest=TransferenciaAdministradorIntegracaoTest"
+
 # só uma classe de teste (troque pelo nome da classe que quiser)
 mvnw clean test "-Dtest=AuthServiceTest"
 ```
@@ -267,16 +269,17 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 
 | Execução | Resultado esperado |
 |---|---|
-| Todos os testes, com Docker | `Tests run: 312, Failures: 0, Errors: 0, Skipped: 1` |
-| Todos os testes, sem Docker | `Tests run: 312, Failures: 0, Errors: 0, Skipped: 2` |
+| Todos os testes, com Docker | `Tests run: 340, Failures: 0, Errors: 0, Skipped: 1` |
+| Todos os testes, sem Docker | `Tests run: 340, Failures: 0, Errors: 0, Skipped: 3` |
 | Casos U-01, U-02 e U-03 | `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários do agendamento do cliente | `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, sem Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 1` |
+| Integração da transferência do administrador, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 
-Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `CadeiraLivreApiApplicationTests`. Sem Docker, os 2 pulados são esse teste e o C-01.
+Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `CadeiraLivreApiApplicationTests`. Sem Docker, os 3 pulados são esse teste e os dois testes de integração (o C-01 e o da transferência do administrador).
 
-O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando.
+O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados.
 
 **Casos da avaliação N2 (Teste de Software):**
 
@@ -306,13 +309,12 @@ npm run build
 | Arquivo em `frontend/src/test` | O que testa | Testes |
 |---|---|---|
 | `api.test.js` | Regras da API simulada: autenticação, agendamento, horários, painel e notificações | 50 |
-| `flows.test.jsx` | Fluxos de tela: login, agendamento, painel, área do cliente e funcionário | 53 |
-| `integracao-base.test.jsx` | Contrato com o backend: chamadas, formatos e status dos agendamentos | 13 |
-| `protobar.test.jsx` | Barra de protótipo | 3 |
-| `tema.test.jsx` | Tema do salão a partir da cor do backend | 5 |
-| **Total** | | **124** |
+| `flows.test.jsx` | Fluxos de tela: login, agendamento, painel, área do cliente e funcionário | 62 |
+| `integracao-base.test.jsx` | Contrato com o backend: chamadas, formatos e status dos agendamentos | 14 |
+| `tema.test.jsx` | Tema do salão pelo temaId do backend e por uma cor livre | 5 |
+| **Total** | | **131** |
 
-Resultado esperado: `Test Files 5 passed (5)`, `Tests 124 passed (124)` e o build sem erros.
+Resultado esperado: `Test Files 4 passed (4)`, `Tests 131 passed (131)` e o build sem erros.
 
 ## Estrutura do repositório
 
