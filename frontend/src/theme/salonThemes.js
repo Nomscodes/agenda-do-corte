@@ -10,8 +10,8 @@
  *   accent                   realces (sublinhado do menu, bordas de selecao)
  *   line                     bordas
  *
- * Importante: o tema so e aplicado nas paginas do salao (portal publico).
- * O painel e as telas da plataforma mantem a identidade Cadeira Livre.
+ * O tema vale no portal publico, no painel do dono e na agenda da equipe (D6), aplicado pelo ThemeScope.
+ * As telas da plataforma (login, busca, area do cliente) mantem a identidade Cadeira Livre.
  */
 
 const dark = (id, nome, primary, hover, soft, line, accent) => ({
@@ -82,8 +82,8 @@ function corClara(hex) {
 }
 
 /**
- * Tema a partir da cor que o backend guarda no portal (corPrimaria, no formato #RRGGBB).
- * Se a cor for a de um dos 14 temas, usa o tema pronto. Se for outra cor, monta os tokens
+ * Tema a partir de uma cor no formato #RRGGBB (o backend guarda o temaId, um dos 14 temas; esta funcao
+ * fica para uma cor livre). Se a cor for a de um dos 14 temas, usa o tema pronto. Se for outra cor, monta os tokens
  * misturando a cor com branco e preto. Sem cor valida, fica o tema padrao.
  */
 export function temaDaCor(cor) {
