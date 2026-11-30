@@ -55,6 +55,9 @@ function FormAviso({ notificacao, onEnviado, onVoltar }) {
   )
 }
 
+/** Mensagem de sucesso de cada acao do responsavel. Acao sem mensagem cadastrada cai no texto generico. */
+const MENSAGEM_ACAO = { avaliacao: 'Link de avaliação enviado ao cliente.' }
+
 /** Modal de uma notificacao especifica: o que aconteceu, dados do atendimento e (so para o responsavel) as acoes cabiveis ao tipo. */
 export default function NotificationModal({ notificacao: n, onClose, onAtualizar }) {
   const toast = useToast()
@@ -66,7 +69,7 @@ export default function NotificationModal({ notificacao: n, onClose, onAtualizar
     setBusy(true)
     try {
       await api.post(`/notificacoes/${n.id}/acao`, { acao: acao.id }, { as: 'staff' })
-      toast.success('Link de avaliação enviado ao cliente.')
+      toast.success(MENSAGEM_ACAO[acao.id] || 'Ação realizada.')
       onAtualizar()
     } catch (e) { toast.error(e.message) } finally { setBusy(false) }
   }
