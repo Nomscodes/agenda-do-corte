@@ -8,7 +8,6 @@ import { resumoHorarios } from '../../lib/dates'
 import { useCliente } from '../../context/ClienteContext'
 import ThemeScope from '../../theme/ThemeScope'
 import { Loading, ErrorState } from '../ui/States'
-import Button from '../ui/Button'
 import AuthShell from './AuthShell'
 import Frame from './Frame'
 
@@ -33,7 +32,6 @@ export default function PortalLayout() {
   const { pathname } = useLocation()
   const { autenticado, sair } = useCliente()
   const [menu, setMenu] = useState(false)
-  const [mapa, setMapa] = useState(false)
   const { data: salao, loading, error, reload } = useAsync(() => api.get(`/saloes/${slug}`), [slug])
   useDocumentTitle(salao?.nome)
 
@@ -43,7 +41,10 @@ export default function PortalLayout() {
   if (salao.publico === false) return <PortalVazio oculto />
 
   const base = `/${salao.slug}`
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salao.endereco || salao.nome)}`
+  const endereco = salao.endereco || ''
+  // mapa incorporado sem chave de API (modo de incorporacao publico do Google Maps)
+  const embed = `https://www.google.com/maps?q=${encodeURIComponent(endereco)}&output=embed`
+  const domicilio = salao.atendimento === 'domicilio'
   // a tela de agendamento nao tem cabecalho nem rodape do salao
   const solto = pathname.endsWith('/agendar')
 
@@ -54,7 +55,7 @@ export default function PortalLayout() {
           {!solto && (
             <header className="client-header">
               <div className="client-header-inner">
-                <Link to={base} className="brand">
+                <Link to={base} className="brand portal-brand">
                   <span className="logo64">{salao.logo ? <img src={salao.logo} alt="" /> : initials(salao.nome)}</span>
                   <span className="brand-name">{salao.nome}</span>
                 </Link>
@@ -63,11 +64,12 @@ export default function PortalLayout() {
                 </button>
                 <nav id="nav-portal" className={`nav-client${menu ? ' open' : ''}`} aria-label="Portal do salão" onClick={() => setMenu(false)}>
                   <NavLink to={base} end>Início</NavLink>
-                  <NavLink to={`${base}/agendar`}>Agendamento</NavLink>
+                  <NavLink to={`${base}/agendar`} className="nav-destaque">Agendamento</NavLink>
                   <NavLink to={`${base}/saiba-mais`}>Saiba Mais</NavLink>
                   {autenticado ? (
                     <>
                       <NavLink to="/meus-agendamentos">Meus Agendamentos</NavLink>
+                      <NavLink to="/meus-dados">Meus dados</NavLink>
                       <button type="button" className="navlink" onClick={() => sair()}>Sair</button>
                     </>
                   ) : (
@@ -90,15 +92,17 @@ export default function PortalLayout() {
                     {resumoHorarios(salao.horarios) && <> &middot; {resumoHorarios(salao.horarios)}</>}
                   </div>
                 </div>
-                {salao.endereco && (
-                  <Button small variant="ghost" aria-expanded={mapa} onClick={() => setMapa((m) => !m)}>{mapa ? 'esconder mapa' : 'ver mapa'}</Button>
-                )}
               </footer>
-              {mapa && (
-                <div className="map-box">
-                  <p style={{ margin: '0 0 12px' }}>{salao.endereco}</p>
-                  <a className="btn small" href={maps} target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
-                </div>
+              {(domicilio || endereco) && (
+                <section className="map-section" aria-label="Localização">
+                  {domicilio ? (
+                    <p className="map-aviso">Atendimento apenas à domicílio</p>
+                  ) : (
+                    <>
+                      <iframe className="map-frame" src={embed} title={`Mapa de ${endereco}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+                    </>
+                  )}
+                </section>
               )}
             </>
           )}
