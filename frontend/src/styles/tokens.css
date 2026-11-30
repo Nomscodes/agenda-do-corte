@@ -10,13 +10,14 @@
   --brand-creme: #FFEDCB;
   --brand-grafite: #1E1B1D;
 
-  --font-display: 'DM Serif Display', 'Georgia', serif; /* so peso 400: usar apenas em h1 e h2 */
+  --font-display: 'DM Serif Display', 'Georgia', serif; /* so peso 400: usar apenas em h1 (titulos de pagina) e destaques, nunca em leitura continua */
   --font-body: 'DM Sans', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace; /* rotulos e metadados */
 
   /* ---- escala tipografica (rem: respeita o zoom de fonte do navegador) ----
-     Piso minimo do sistema: --fs-label (12px). Corpo: --fs-base (16px). */
-  --fs-label: 0.75rem;   /* 12px: rotulos, metadados, chips, badges */
+     Piso minimo do sistema: --fs-mono (13px) para texto em mono. Corpo: --fs-base (16px). */
+  --fs-label: 0.75rem;   /* 12px: chips e badges em caixa alta (unico uso de 12px) */
+  --fs-mono: 0.8125rem;  /* 13px: rotulos e dados em IBM Plex Mono (piso do sistema); 14px no celular */
   --fs-xs: 0.8125rem;    /* 13px: botoes e abas em caixa alta */
   --fs-sm: 0.875rem;     /* 14px: texto secundario, tabelas, navegacao */
   --fs-base: 1rem;       /* 16px: corpo, campos de formulario */
@@ -67,7 +68,9 @@
   --shadow-hover: 0 8px 20px rgba(107, 29, 36, 0.12);
   --shadow-pop: 0 10px 28px rgba(30, 27, 29, 0.18);
 
-  /* ---- layout ---- */
+  /* ---- layout ----
+     Largura maxima do conteudo nas telas sem sidebar (portal, agendar). Cabecalho e capa seguem de ponta a ponta. */
+  --largura-conteudo: 1100px;
   --page-pad: clamp(16px, 4vw, 40px);
   --touch: 44px;
   --safe-top: env(safe-area-inset-top, 0px);
