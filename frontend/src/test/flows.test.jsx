@@ -288,11 +288,21 @@ describe('agendamento completo', () => {
     expect(screen.getByText('30 min')).toBeInTheDocument()
 
     const cal = await screen.findByRole('group', { name: 'Escolha o dia' })
-    let dia
-    await waitFor(() => {
-      dia = within(cal).getAllByRole('button').filter((b) => b.getAttribute('aria-label')?.match(/^\d+ de \w+$/) && !b.disabled)
-      expect(dia.length).toBeGreaterThan(0)
-    }, espera)
+    const diasLivres = () => within(cal).getAllByRole('button').filter((b) => b.getAttribute('aria-label')?.match(/^\d+ de \w+$/) && !b.disabled)
+    // no fim do mes pode nao sobrar dia livre: se o mes atual nao tiver nenhum, avanca para o proximo
+    let dia = await waitFor(() => {
+      const livres = diasLivres()
+      expect(livres.length).toBeGreaterThan(0)
+      return livres
+    }, { timeout: 4000 }).catch(() => null)
+    if (!dia) {
+      await user.click(within(cal).getByRole('button', { name: 'Próximo mês' }))
+      dia = await waitFor(() => {
+        const livres = diasLivres()
+        expect(livres.length).toBeGreaterThan(0)
+        return livres
+      }, espera)
+    }
     // evita o dia de hoje (horarios podem ja ter passado)
     const alvo = dia.find((b) => !b.classList.contains('today')) || dia[0]
     await user.click(alvo)
@@ -459,7 +469,7 @@ describe('tela do funcionario', () => {
     entrarFunc()
     abrir('/agenda')
     expect(await screen.findByRole('heading', { name: 'Rafael Lima', level: 2 }, espera)).toBeInTheDocument()
-    expect(screen.getByText('Seg a Sáb, 09h às 18h')).toBeInTheDocument()
+    expect(screen.getByText('Seg a Sáb, 09:00 às 18:00')).toBeInTheDocument()
     expect(screen.getByText('Barba', { selector: '.chip' })).toBeInTheDocument()
     expect(screen.getByText('atendimentos hoje')).toBeInTheDocument()
     expect(document.documentElement.style.getPropertyValue('--c-primary')).toBe('#1B4F9C') // cor do salao
@@ -639,21 +649,28 @@ describe('configuracoes: campo de antecedencia', () => {
 })
 
 describe('capa do portal', () => {
-  it('a imagem de capa aparece ao redor do botao de agendar', async () => {
+  it('a imagem de capa aparece no topo do portal', async () => {
     window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     const { api } = await import('../lib/http')
     const portal = await api.get('/painel/portal', { as: 'staff' })
     await api.put('/painel/portal', { ...portal, capa: 'data:image/png;base64,AAAA' }, { as: 'staff' })
     abrir('/barbearia-do-rafael')
-    const botao = await screen.findByRole('link', { name: 'Agendar horário' }, espera)
-    const hero = botao.closest('.hero')
+    const hero = await waitFor(() => {
+      const el = document.querySelector('.hero')
+      expect(el).not.toBeNull()
+      return el
+    }, espera)
     expect(hero).toHaveClass('com-capa')
     expect(hero.style.backgroundImage).toContain('data:image/png;base64,AAAA')
   })
   it('sem capa o hero mantem a cor do tema', async () => {
     abrir('/barbearia-do-rafael')
-    const botao = await screen.findByRole('link', { name: 'Agendar horário' }, espera)
-    expect(botao.closest('.hero')).not.toHaveClass('com-capa')
+    const hero = await waitFor(() => {
+      const el = document.querySelector('.hero')
+      expect(el).not.toBeNull()
+      return el
+    }, espera)
+    expect(hero).not.toHaveClass('com-capa')
   })
   it('o painel oferece o envio da capa', async () => {
     window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
@@ -668,7 +685,7 @@ describe('saiba mais em grade', () => {
     abrir('/barbearia-do-rafael/saiba-mais')
     expect(await screen.findByRole('heading', { name: 'Profissionais' }, espera)).toBeInTheDocument()
     const prof = screen.getByRole('heading', { name: 'Rafael' }).closest('article')
-    expect(within(prof).getByText('Seg a Sáb, 09h às 18h')).toBeInTheDocument()
+    expect(within(prof).getByText('Seg a Sáb, 09:00 às 18:00')).toBeInTheDocument()
     expect(within(prof).getByText('Corte de cabelo', { selector: '.chip' })).toBeInTheDocument()
     const barba = screen.getByRole('heading', { name: 'Barba' }).closest('article')
     expect(within(barba).getByText('R$ 35,00')).toBeInTheDocument()
@@ -677,7 +694,7 @@ describe('saiba mais em grade', () => {
     const combo = screen.getByRole('heading', { name: 'Combo Corte + Barba' }).closest('article')
     expect(within(combo).getByText('R$ 70,00')).toBeInTheDocument()
     expect(within(combo).getByText(/economize R\$ 10,00/)).toBeInTheDocument()
-    expect(screen.getByText('Seg a Sáb, 09h às 19h')).toBeInTheDocument() // funcionamento do salao
+    expect(screen.getByText('Seg a Sáb, 09:00 às 19:00')).toBeInTheDocument() // funcionamento do salao
     expect(document.querySelectorAll('.grid-cards').length).toBeGreaterThanOrEqual(3)
   })
 })
@@ -866,12 +883,13 @@ describe('sino recebe os eventos do sistema', () => {
 describe('sino do cliente', () => {
   const entrarComoCliente = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
 
-  it('na busca fica ao lado de meus agendamentos; o convite para avaliar leva a avaliacao', async () => {
+  it('na busca o sino fica na barra superior; o convite para avaliar leva a avaliacao', async () => {
     const user = userEvent.setup()
     entrarComoCliente()
     abrir('/buscar')
     const sino = await screen.findByRole('button', { name: /Notificações, 2 não lidas/ }, espera)
-    expect(sino.parentElement.parentElement).toContainElement(screen.getByRole('link', { name: 'Meus Agendamentos' }))
+    expect(sino.closest('.topbar-admin')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Meus agendamentos' })).toBeInTheDocument()
     await user.click(sino)
     const menu = await screen.findByRole('menu', { name: 'Notificações' })
     expect(within(menu).getByRole('menuitem', { name: /Horário confirmado/ })).toBeInTheDocument()
@@ -879,14 +897,15 @@ describe('sino do cliente', () => {
     expect(await screen.findByRole('heading', { name: 'Avaliar atendimento' }, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/avaliar/h2')
   })
-  it('no historico fica entre meus agendamentos e sair, e marca como lida ao abrir', async () => {
+  it('no historico o sino fica na barra superior e marca como lida ao abrir', async () => {
     const user = userEvent.setup()
     entrarComoCliente()
     abrir('/meus-agendamentos')
     const sino = await screen.findByRole('button', { name: /Notificações, 2 não lidas/ }, espera)
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    const ordem = [...nav.children].map((el) => (el.contains(sino) ? 'sino' : el.textContent))
-    expect(ordem).toEqual(['Buscar Salões', 'Meus Agendamentos', 'sino', 'Sair'])
+    const ordem = [...nav.children].map((el) => el.textContent)
+    expect(ordem).toEqual(['Buscar salões', 'Meus agendamentos', 'Meus dados', 'Sair'])
+    expect(sino.closest('nav')).toBeNull()
     await user.click(sino)
     await user.click(await screen.findByRole('menuitem', { name: /Horário confirmado/ }))
     expect(await screen.findByRole('button', { name: /Notificações, 1 não lidas/ }, espera)).toBeInTheDocument()
