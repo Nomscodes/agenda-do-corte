@@ -42,7 +42,7 @@ export default function HistoricoPage() {
   }
 
   return (
-    <div className="screen-pad">
+    <div>
       <h1 className="sr-only">Meus agendamentos</h1>
       <label className="check-row" style={{ marginBottom: 16 }}>
         <input type="checkbox" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} /> ocultar agendamentos cancelados

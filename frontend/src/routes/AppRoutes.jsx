@@ -10,6 +10,7 @@ import RecuperarSenhaPage from '../features/auth/RecuperarSenhaPage'
 import ClienteLayout from '../components/layout/ClienteLayout'
 import BuscarPage from '../features/cliente/BuscarPage'
 import HistoricoPage from '../features/cliente/HistoricoPage'
+import MeusDadosPage from '../features/cliente/MeusDadosPage'
 import AvaliarPage from '../features/cliente/AvaliarPage'
 
 import PortalLayout from '../components/layout/PortalLayout'
@@ -36,7 +37,7 @@ function ScrollToTop() {
  * Mapa de rotas do front.
  * Rotas fixas vem antes de /:slug (o react-router da prioridade a rota mais especifica).
  * Slugs reservados (nao podem ser nome de salao): login, recuperar-senha, acesso, buscar,
- * meus-agendamentos, avaliar, painel, agenda, api.
+ * meus-agendamentos, meus-dados, avaliar, painel, agenda, api.
  */
 export default function AppRoutes() {
   return (
@@ -52,9 +53,10 @@ export default function AppRoutes() {
 
         {/* cliente logado */}
         <Route element={<RequireCliente />}>
-          <Route path="/buscar" element={<BuscarPage />} />
           <Route element={<ClienteLayout />}>
+            <Route path="/buscar" element={<BuscarPage />} />
             <Route path="/meus-agendamentos" element={<HistoricoPage />} />
+            <Route path="/meus-dados" element={<MeusDadosPage />} />
           </Route>
           <Route path="/avaliar/:id" element={<AvaliarPage />} />
         </Route>

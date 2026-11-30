@@ -37,6 +37,10 @@ export function ClienteProvider({ children }) {
       const s = await api.post('/auth/cadastro/cliente', dados)
       persist(s)
     },
+    /** Atualiza nome e e-mail exibidos na sessao depois de salvar Meus dados. */
+    atualizarUsuario(dados) {
+      if (session) persist({ ...session, usuario: { ...session.usuario, ...dados } })
+    },
     /** Encerra a sessao no backend (RF05) e limpa a do navegador, mesmo se o servidor nao responder. */
     async sair() {
       try {
