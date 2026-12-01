@@ -9,13 +9,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.cadeiralivre.api.usuario.dto.AtualizacaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.ContaResponse;
 import br.com.cadeiralivre.api.usuario.dto.ExclusaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.TrocaSenhaRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** Área do cliente (precisa estar logado como CLIENTE): dados da conta, troca de senha e exclusão (LGPD). */
+/** Área do cliente (precisa estar logado como CLIENTE): dados da conta, correção, troca de senha e exclusão (LGPD). */
 @RestController
 @RequestMapping("/cliente/conta")
 @RequiredArgsConstructor
@@ -26,6 +27,11 @@ public class ContaClienteController {
     @GetMapping
     public ContaResponse meusDados() {
         return contaClienteService.meusDados();
+    }
+
+    @PutMapping
+    public ContaResponse atualizarConta(@RequestBody @Valid AtualizacaoContaRequest req) {
+        return contaClienteService.atualizarConta(req);
     }
 
     @PutMapping("/senha")
