@@ -24,6 +24,12 @@ class SlugsTest {
     }
 
     @Test
+    void salaoChamadoMeusDadosNaoTapaAPaginaDoCliente() {
+        // /meus-dados é a página de dados do cliente logado
+        assertEquals("barbearia-meus-dados", Slugs.de("Meus Dados"));
+    }
+
+    @Test
     void nomeSemLetrasNemNumerosViraBarbearia() {
         assertEquals("barbearia", Slugs.de("!!!"));
     }
