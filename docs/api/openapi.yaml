@@ -237,6 +237,11 @@ paths:
       security: [{ cliente: [] }]
       summary: 'Dados pessoais do cliente logado (LGPD, direito de acesso)'
       responses: { '200': { description: 'ok: { id, nome, email, telefone, aceiteTermosEm, criadoEm }' } }
+    put:
+      security: [{ cliente: [] }]
+      summary: 'Corrige { nome, email, telefone } (LGPD, direito de correcao), com as mesmas regras do cadastro'
+      description: 'Devolve os dados atualizados no mesmo formato do GET. Trocar o e-mail muda o login da conta; e-mail de outra conta devolve 409. Os agendamentos ja feitos continuam com o nome e o telefone da epoca.'
+      responses: { '200': { description: 'ok: { id, nome, email, telefone, aceiteTermosEm, criadoEm }' }, '409': { $ref: '#/components/responses/Erro' }, '422': { $ref: '#/components/responses/Erro' } }
   /cliente/conta/senha:
     put: { security: [{ cliente: [] }], summary: 'Troca a senha { senhaAtual, novaSenha }', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /cliente/conta/excluir:
