@@ -33,9 +33,11 @@ import br.com.cadeiralivre.api.agendamento.Agendamento;
 import br.com.cadeiralivre.api.agendamento.AgendamentoRepository;
 import br.com.cadeiralivre.api.agendamento.StatusAgendamento;
 import br.com.cadeiralivre.api.barbearia.Barbearia;
+import br.com.cadeiralivre.api.common.cripto.Criptografia;
 import br.com.cadeiralivre.api.common.exception.ApiException;
 import br.com.cadeiralivre.api.notificacao.NotificacaoService;
 import br.com.cadeiralivre.api.notificacao.TipoNotificacao;
+import br.com.cadeiralivre.api.usuario.dto.AtualizacaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.ContaResponse;
 import br.com.cadeiralivre.api.usuario.dto.ExclusaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.TrocaSenhaRequest;
@@ -50,6 +52,9 @@ class ContaClienteServiceTest {
     private AgendamentoRepository agendamentoRepository;
 
     @Mock
+    private UsuarioRepository usuarioRepository;
+
+    @Mock
     private NotificacaoService notificacaoService;
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -59,17 +64,22 @@ class ContaClienteServiceTest {
     // "Agora" fixo nos testes: 10/11/2026 às 09:00 no horário de Brasília
     private final Clock relogio = Clock.fixed(Instant.parse("2026-11-10T12:00:00Z"), ZoneId.of("America/Sao_Paulo"));
 
+    // criptografia de verdade (chave só de teste): o hash do e-mail é o mesmo que o login usa para achar a conta
+    private final Criptografia criptografia = new Criptografia("Y2hhdmUtZGUtdGVzdGUtY29tLTMyLWJ5dGVzLW9rISE=");
+
     private Cliente gabriel;
 
     @BeforeEach
     void preparar() {
-        // o Clock não é mock, por isso o service é criado na mão
-        contaClienteService = new ContaClienteService(clienteRepository, agendamentoRepository, notificacaoService, passwordEncoder, relogio);
+        // o Clock e a Criptografia não são mocks, por isso o service é criado na mão
+        contaClienteService = new ContaClienteService(clienteRepository, usuarioRepository, agendamentoRepository,
+                notificacaoService, passwordEncoder, criptografia, relogio);
 
         gabriel = new Cliente();
         gabriel.setId(UUID.randomUUID());
         gabriel.setNome("Gabriel Naoki");
         gabriel.setEmail("gabriel@teste.com");
+        gabriel.setEmailHash(criptografia.hash("gabriel@teste.com"));
         gabriel.setTelefone("62981234567");
         gabriel.setSenhaHash("hash-da-senha-atual");
     }
@@ -111,6 +121,53 @@ class ContaClienteServiceTest {
 
         assertEquals(401, erro.getStatus().value());
         verifyNoInteractions(clienteRepository);
+    }
+
+    // ---------- correção dos dados ----------
+
+    @Test
+    void atualizarContaGravaOsNovosDadosEOHashDoNovoEmail() {
+        logarComoGabriel();
+        String hashDoNovo = criptografia.hash("gabriel.naoki@teste.com");
+        when(usuarioRepository.existsByEmailHash(hashDoNovo)).thenReturn(false);
+
+        ContaResponse dados = contaClienteService.atualizarConta(
+                new AtualizacaoContaRequest("  Gabriel Naoki Uto ", " Gabriel.Naoki@Teste.com ", "62999990000"));
+
+        assertEquals("Gabriel Naoki Uto", gabriel.getNome());
+        assertEquals("gabriel.naoki@teste.com", gabriel.getEmail());
+        // com o hash novo, o login passa a achar a conta pelo e-mail novo
+        assertEquals(hashDoNovo, gabriel.getEmailHash());
+        assertEquals("62999990000", gabriel.getTelefone());
+        assertEquals("gabriel.naoki@teste.com", dados.email());
+        // os agendamentos antigos não são tocados: guardam o nome e o telefone da época
+        verifyNoInteractions(agendamentoRepository);
+    }
+
+    @Test
+    void manterOMesmoEmailNaoAcusaEmailRepetido() {
+        logarComoGabriel();
+
+        // mesmo e-mail com letras maiúsculas: é a própria conta, não um e-mail de outra pessoa
+        contaClienteService.atualizarConta(new AtualizacaoContaRequest("Gabriel Naoki", "GABRIEL@teste.com", "62981234567"));
+
+        assertEquals("gabriel@teste.com", gabriel.getEmail());
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    void emailDeOutraContaDevolve409ENaoMudaNada() {
+        logarComoGabriel();
+        when(usuarioRepository.existsByEmailHash(criptografia.hash("dono@teste.com"))).thenReturn(true);
+
+        ApiException erro = assertThrows(ApiException.class, () -> contaClienteService.atualizarConta(
+                new AtualizacaoContaRequest("Outro Nome", "dono@teste.com", "62900000000")));
+
+        assertEquals(409, erro.getStatus().value());
+        assertEquals("Este e-mail já está cadastrado.", erro.getMessage());
+        assertEquals("Gabriel Naoki", gabriel.getNome());
+        assertEquals("gabriel@teste.com", gabriel.getEmail());
+        assertEquals("62981234567", gabriel.getTelefone());
     }
 
     // ---------- troca de senha ----------
