@@ -96,7 +96,7 @@ export default function PortalLayout() {
               {(domicilio || endereco) && (
                 <section className="map-section" aria-label="Localização">
                   {domicilio ? (
-                    <p className="map-aviso">Atendimento apenas à domicílio</p>
+                    <p className="map-aviso">Atendimento apenas a domicílio</p>
                   ) : (
                     <>
                       <iframe className="map-frame" src={embed} title={`Mapa de ${endereco}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
