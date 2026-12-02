@@ -48,7 +48,7 @@ route('POST', '/auth/cadastro', ({ body }) => {
   if (emailEmUso(email)) throw new ApiError(409, 'Este e-mail já está cadastrado.')
 
   // mesma regra do backend (Slugs.java): rota fixa do front ganha o prefixo barbearia-
-  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'avaliar', 'painel', 'agenda', 'api', 'auth', 'saloes']
+  const RESERVADOS = ['login', 'recuperar-senha', 'acesso', 'buscar', 'meus-agendamentos', 'meus-dados', 'avaliar', 'painel', 'agenda', 'api', 'auth', 'saloes']
   let base = slugify(body.razaoSocial || body.nome) || 'barbearia'
   if (RESERVADOS.includes(base)) base = `barbearia-${base}`
   let slug = base
@@ -223,6 +223,80 @@ route('POST', '/saloes/:slug/agendamentos', ({ params, body, session }) => {
 })
 
 /* =========================================================
+   CONTA DO CLIENTE (mesmo contrato do backend: ContaClienteController e ContaClienteService)
+   ========================================================= */
+const contaDaSessao = (ctx) => {
+  const sess = requireCliente(ctx)
+  const c = clienteDaSessao(sess)
+  if (!c) throw new ApiError(401, 'Faça login para continuar.') // conta ja excluida: como se nao estivesse logado
+  return c
+}
+const dadosDaConta = (c) => ({ id: c.id, nome: c.nome, email: c.email, telefone: c.telefone, aceiteTermosEm: null, criadoEm: null })
+// e-mail usado por outra conta (dono, funcionario ou outro cliente); a propria conta nao conta
+const emailDeOutraConta = (email, c) =>
+  db().usuarios.some((u) => norm(u.email) === email) || db().clientes.some((x) => x.id !== c.id && norm(x.email) === email)
+
+route('GET', '/cliente/conta', (ctx) => dadosDaConta(contaDaSessao(ctx)))
+
+route('PUT', '/cliente/conta', (ctx) => {
+  const c = contaDaSessao(ctx)
+  const nome = String(ctx.body.nome ?? '').trim()
+  const email = String(ctx.body.email ?? '').trim().toLowerCase()
+  const telefone = String(ctx.body.telefone ?? '').trim()
+  // igual ao backend: primeiro a validacao dos campos ("Dados inválidos."), depois a checagem do e-mail
+  if (!nome || nome.length > 120 || !isEmail(email) || !telefone || telefone.length > 20) throw new ApiError(422, 'Dados inválidos.')
+  if (email !== String(c.email).toLowerCase() && emailDeOutraConta(email, c)) throw new ApiError(409, 'Este e-mail já está cadastrado.')
+  if (telefone !== c.telefone) {
+    // o telefone antigo continua valendo para o token ja emitido e para os horarios feitos com ele
+    c.contatosAntigos = [...new Set([...(c.contatosAntigos || []), c.telefone])].filter((t) => t !== telefone)
+  }
+  Object.assign(c, { nome, email, telefone })
+  save()
+  return dadosDaConta(c)
+})
+
+route('PUT', '/cliente/conta/senha', (ctx) => {
+  const c = contaDaSessao(ctx)
+  const senhaAtual = ctx.body.senhaAtual ?? ''
+  const novaSenha = ctx.body.novaSenha ?? ''
+  if (!senhaAtual || novaSenha.length < 8 || novaSenha.length > 72) throw new ApiError(422, 'Dados inválidos.')
+  if (senhaAtual !== c.senha) throw new ApiError(422, 'A senha atual está incorreta.')
+  if (novaSenha === c.senha) throw new ApiError(422, 'A nova senha precisa ser diferente da atual.')
+  c.senha = novaSenha
+  save()
+  return null
+})
+
+route('POST', '/cliente/conta/excluir', (ctx) => {
+  const c = contaDaSessao(ctx)
+  const senha = ctx.body.senha ?? ''
+  if (!senha) throw new ApiError(422, 'Dados inválidos.')
+  if (senha !== c.senha) throw new ApiError(422, 'Senha incorreta.')
+  const agora = Date.now()
+  const daConta = db().agendamentos.filter((a) => horarioDaConta(a, c))
+  const futuros = daConta.filter((a) => a.status === 'confirmado' && startOf(a.data, a.hora).getTime() > agora)
+  // mesmo prazo do botao Cancelar: se algum horario ja passou do prazo, a exclusao espera o atendimento
+  const travado = futuros.find((a) => !resumoCliente(a).podeCancelar)
+  if (travado) {
+    throw new ApiError(422, `Você tem um horário em ${formatDateBR(travado.data)} às ${travado.hora} que não pode mais ser cancelado. Exclua a conta depois do atendimento ou fale com o salão.`)
+  }
+  // os horarios que ainda iam acontecer vagam e o salao e avisado, como num cancelamento normal
+  for (const a of futuros) {
+    a.status = 'cancelado'
+    notificarEvento(a, 'cancelamento', 'Agendamento cancelado', `${a.clienteNome} cancelou ${textoItens(a)} de ${formatDateBR(a.data)} às ${a.hora}.`)
+  }
+  // o historico do salao fica, sem nome, sem telefone e sem ligacao com a conta
+  for (const a of daConta) {
+    a.clienteNome = 'Cliente removido'
+    a.clienteWhats = 'removido'
+    a.clienteContato = null
+  }
+  db().clientes.splice(db().clientes.findIndex((x) => x.id === c.id), 1)
+  save()
+  return null
+})
+
+/* =========================================================
    CLIENTE (acesso temporario)
    ========================================================= */
 const textoItens = (a) =>
@@ -230,8 +304,18 @@ const textoItens = (a) =>
 const textoProfs = (a) =>
   [...new Set(a.itens.map((i) => nomeProf(db().profissionais.find((p) => p.id === i.profissionalId))))].join(', ')
 
-const pertenceAoCliente = (a, sess) =>
-  a.demo || (a.clienteContato && a.clienteContato === sess.contato) || (digits(sess.contato).length >= 10 && digits(a.clienteWhats) === digits(sess.contato))
+// a conta acha o cliente pelo telefone atual ou por um telefone antigo (o token guarda o telefone do login)
+const clienteDaSessao = (sess) =>
+  db().clientes.find((c) => c.telefone === sess.contato || c.contatosAntigos?.includes(sess.contato))
+
+// horario ligado de verdade a conta (sem o demo, que aparece para qualquer cliente logado)
+const horarioDaConta = (a, c) => {
+  if (!c) return false
+  const telefones = [c.telefone, ...(c.contatosAntigos || [])]
+  return (!!a.clienteContato && telefones.includes(a.clienteContato)) || (!!a.clienteWhats && telefones.map(digits).includes(digits(a.clienteWhats)))
+}
+
+const pertenceAoCliente = (a, sess) => a.demo || horarioDaConta(a, clienteDaSessao(sess))
 
 function resumoCliente(a) {
   const s = db().saloes.find((x) => x.id === a.salaoId)

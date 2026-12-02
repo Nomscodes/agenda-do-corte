@@ -59,7 +59,7 @@ function ProfissionalModal({ prof, servicos, onClose, onSaved, onDelete }) {
       </FieldGroup>
       <label className="check-row" style={{ marginBottom: 14 }}><input type="checkbox" checked={f.encaminhar} onChange={(e) => setF({ ...f, encaminhar: e.target.checked })} /> ativar mensagens de encaminhamento de agendamento via WhatsApp</label>
       <div className="box info" style={{ marginTop: 0 }}>
-        {novo ? 'O profissional começa com horário de segunda a sexta, das 09h às 18h. ' : ''}
+        {novo ? 'O profissional começa com horário de segunda a sexta, das 09:00 às 18:00. ' : ''}
         Dias e horários de trabalho, e folgas, são ajustados em <Link to="/painel/agendamentos?aba=horarios" className="link">Agendamentos &rarr; Calendário e horários</Link>.
       </div>
       <div className="modal-actions">

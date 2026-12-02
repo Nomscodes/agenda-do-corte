@@ -28,8 +28,10 @@ h1, h2, h3, h4 {
   margin: 0 0 0.5em;
   color: var(--c-ink);
 }
-/* DM Serif Display existe so no peso 400: h1 e h2 usam peso normal (sem negrito sintetico) */
-h1, h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.005em; }
+/* DM Serif Display existe so no peso 400: h1 (titulo de pagina) usa peso normal (sem negrito sintetico).
+   h2 e de bloco: DM Sans, para a serifada ficar so nos titulos de pagina e destaques. */
+h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.005em; }
+h2 { font-family: var(--font-body); font-weight: 600; }
 h1 { font-size: var(--fs-h1); }
 h2 { font-size: var(--fs-h2); }
 h3 { font-size: var(--fs-lg); }

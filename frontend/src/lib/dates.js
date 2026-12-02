@@ -70,14 +70,12 @@ export const resumoDias = (dias) => {
   return d.map((v) => DIAS_SEMANA[v]).join(', ')
 }
 
-const horaCurta = (hhmm) => {
-  const [h, m] = hhmm.split(':')
-  return m === '00' ? `${h}h` : `${h}h${m}`
-}
+/** Formato unico de horario do sistema: 09:00 */
+const horaCurta = (hhmm) => String(hhmm).slice(0, 5)
 
 /**
  * Resume horarios por dia da semana ({ 0..6: { ativo, inicio, fim } }) agrupando dias seguidos com o mesmo horario.
- * Ex.: "Seg a Sex, 09h às 18h · Sáb, 09h às 13h". Devolve "" se nenhum dia estiver ativo.
+ * Ex.: "Seg a Sex, 09:00 às 18:00 · Sáb, 09:00 às 13:00". Devolve "" se nenhum dia estiver ativo.
  */
 export const resumoHorarios = (horarios) => {
   if (!horarios) return ''
