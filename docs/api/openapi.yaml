@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Cadeira Livre API
+  title: Agenda do Corte API
   version: 0.10.0
   description: |
     Contrato entre o front e o backend Spring Boot, conferido com as rotas do backend.

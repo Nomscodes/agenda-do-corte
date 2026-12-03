@@ -3,7 +3,7 @@ import { store } from './storage'
 
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
-export const STORAGE_KEYS = { staff: 'cl:staff', cliente: 'cl:cliente' }
+export const STORAGE_KEYS = { staff: 'adc:staff', cliente: 'adc:cliente' }
 
 export { ApiError }
 
@@ -50,7 +50,7 @@ export async function request(method, path, opts = {}) {
     return await perform(method, path, opts)
   } catch (err) {
     if (err instanceof ApiError && err.status === 401 && opts.as) {
-      window.dispatchEvent(new CustomEvent('cl:unauthorized', { detail: { as: opts.as } }))
+      window.dispatchEvent(new CustomEvent('adc:unauthorized', { detail: { as: opts.as } }))
     }
     throw err
   }

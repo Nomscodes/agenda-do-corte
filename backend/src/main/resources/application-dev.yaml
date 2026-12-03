@@ -1,9 +1,9 @@
 # Configuração só para desenvolvimento local. Não usar em produção.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/cadeira_livre
-    username: cadeira
-    password: cadeira
+    url: jdbc:postgresql://localhost:5433/agenda_do_corte
+    username: agendadocorte
+    password: agendadocorte
   jpa:
     show-sql: true
 

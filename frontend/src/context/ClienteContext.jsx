@@ -16,8 +16,8 @@ export function ClienteProvider({ children }) {
 
   useEffect(() => {
     const onExpire = (e) => { if (e.detail?.as === 'cliente') persist(null) }
-    window.addEventListener('cl:unauthorized', onExpire)
-    return () => window.removeEventListener('cl:unauthorized', onExpire)
+    window.addEventListener('adc:unauthorized', onExpire)
+    return () => window.removeEventListener('adc:unauthorized', onExpire)
   }, [persist])
 
   const value = useMemo(() => ({

@@ -1,5 +1,5 @@
 /* =========================================================
-   Design tokens do Cadeira Livre
+   Design tokens da Agenda do Corte
    Fonte: identidade oficial da marca
    ========================================================= */
 :root {
@@ -48,7 +48,7 @@
 
   /* ---- tokens tematicos ----
      Os componentes usam SEMPRE as variaveis --c-*.
-     Por padrao elas apontam para a marca Cadeira Livre.
+     Por padrao elas apontam para a marca Agenda do Corte.
      No portal, no painel e na agenda do salao, ThemeScope sobrescreve estes valores
      (ver src/theme/salonThemes.js). */
   --c-primary: var(--brand-bordo);

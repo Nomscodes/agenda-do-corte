@@ -15,7 +15,7 @@ export default function AuthShell({ back, bare, children, cardClass = '' }) {
           {back ? (
             <Link to={back.to} className="back"><span aria-hidden="true">&larr;</span> {back.label}</Link>
           ) : (
-            <Link to="/" className="logo-box" aria-label="Cadeira Livre, início"><img src={logo} alt="Cadeira Livre" /></Link>
+            <Link to="/" className="logo-box" aria-label="Agenda do Corte, início"><img src={logo} alt="Agenda do Corte" /></Link>
           )}
         </header>
       )}

@@ -114,7 +114,7 @@ export default function AcessoPage() {
   const [validando, setValidando] = useState(autenticado)
 
   // a sessao salva pode nao valer mais no servidor (ex.: banco zerado). Se o token for recusado, o
-  // cl:unauthorized limpa a sessao sozinho e o modal nao aparece.
+  // adc:unauthorized limpa a sessao sozinho e o modal nao aparece.
   useEffect(() => {
     if (!autenticado) return
     let ativo = true

@@ -53,7 +53,7 @@ export default function PainelLayout() {
         <div className={`side-backdrop${menuAberto ? ' open' : ''}`} onClick={() => setMenuAberto(false)} />
         <aside className={`sidebar${menuAberto ? ' open' : ''}`} aria-label="Menu do painel">
           <button type="button" className="side-close" ref={fecharRef} onClick={() => setMenuAberto(false)} aria-label="Fechar menu"><X size={20} aria-hidden="true" /></button>
-          <div className="side-logo">{salao?.nome || 'Cadeira Livre'}</div>
+          <div className="side-logo">{salao?.nome || 'Agenda do Corte'}</div>
           <nav className="side-nav">
             {ITENS.map(({ to, menu, end }) => (
               <NavLink key={to} to={to} end={end} className="side-item">{menu}</NavLink>

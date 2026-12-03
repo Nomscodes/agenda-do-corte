@@ -1,6 +1,6 @@
 spring:
   application:
-    name: cadeira-livre-api
+    name: agenda-do-corte-api
   # Sem perfil padrão. Para rodar local, use o perfil dev:
   # mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
   datasource:

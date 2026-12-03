@@ -1,10 +1,10 @@
-# Dicionário de dados - Cadeira Livre
+# Dicionário de dados - Agenda do Corte
 
 Banco **PostgreSQL 16**. A estrutura é criada e versionada pelo **Flyway**, com as migrations em
 `backend/src/main/resources/db/migration` (V1 a V23). Elas são a fonte oficial do schema: este documento
 só explica o que cada tabela guarda.
 
-![Diagrama do banco](../diagramas/der-cadeira-livre.png)
+![Diagrama do banco](../diagramas/der-agenda-do-corte.png)
 
 ## Como o banco separa as barbearias (multi-tenant)
 
