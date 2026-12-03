@@ -119,6 +119,17 @@ class AgendamentoIntegracaoTest {
         // 5. a página de avaliações do portal abre (mesmo sem avaliações ainda)
         Map<String, Object> avaliacoes = api.get().uri("/saloes/{slug}/avaliacoes", slug).retrieve().body(Map.class);
         assertThat(avaliacoes.get("total")).isEqualTo(0);
+
+        // 6. o cliente cancela: o dono fica com dois avisos do mesmo horário (o pedido e o cancelamento),
+        //    e cada aviso mostra o serviço uma vez só (antes aparecia "Corte + Corte")
+        api.post().uri("/cliente/agendamentos/{id}/cancelar", pedido.get("id"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenCliente).retrieve().toBodilessEntity();
+        List<Map<String, Object>> avisosDoDono = api.get().uri("/painel/notificacoes")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenDono).retrieve().body(List.class);
+        assertThat(avisosDoDono).extracting(n -> (String) n.get("texto"))
+                .anyMatch(t -> t.contains("pediu Corte com"))
+                .anyMatch(t -> t.contains("cancelou Corte com"))
+                .noneMatch(t -> t.contains("Corte + Corte"));
     }
 
     private static String gerarChaveBase64(int tamanhoEmBytes) {
