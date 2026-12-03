@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.BatchSize;
+
 import br.com.agendadocorte.api.barbearia.Barbearia;
 import br.com.agendadocorte.api.common.cripto.CriptografiaConverter;
 import br.com.agendadocorte.api.usuario.Cliente;
@@ -79,8 +81,11 @@ public class Agendamento {
     private BigDecimal valor;
 
     // os serviços/combos escolhidos, cada um com o seu profissional; o primeiro item é o "principal"
+    // BatchSize: quando uma lista (ex.: o sino) precisa dos itens de vários agendamentos,
+    // o Hibernate busca os de até 30 agendamentos numa consulta só, em vez de uma por agendamento
     @OneToMany(mappedBy = "agendamento", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem")
+    @BatchSize(size = 30)
     private List<AgendamentoItem> itens = new ArrayList<>();
 
     /** Liga o item a este agendamento (os dois lados da relação). */
