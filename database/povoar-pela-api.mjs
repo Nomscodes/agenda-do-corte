@@ -165,14 +165,31 @@ async function salao(cfg) {
   return { token, ids, convites, servicos, combos, slug: portal.slug, email: cfg.dono.email }
 }
 
-/** Pede um horário: tenta a hora preferida; se não estiver livre, pega a primeira livre do dia. */
-async function agendar(s, clienteSessao, { item, quem, data, hora }) {
+/** Dia seguinte a uma data AAAA-MM-DD. */
+function diaSeguinte(data) {
+  const d = new Date(`${data}T00:00:00`)
+  d.setDate(d.getDate() + 1)
+  return iso(d)
+}
+
+/**
+ * Pede um horário: tenta a hora preferida; se não estiver livre, pega a primeira livre do dia.
+ * Se o profissional não atende nesse dia (ex.: salão de terça a sábado e a data caiu numa segunda),
+ * passa para o próximo dia com horário livre, em até 7 dias.
+ */
+async function agendar(s, clienteSessao, { item, quem, data: dataPreferida, hora }) {
   const ref = s.servicos[item] ? { servicoId: s.servicos[item].id } : { comboId: s.combos[item].id }
   const duracao = (s.servicos[item] || s.combos[item]).duracao
-  const livres = (await api('GET', `/saloes/${s.slug}/disponibilidade/horarios?data=${data}&profissionais=${s.ids[quem]}&duracao=${duracao}`))
-    .filter((h) => h.livre).map((h) => h.hora)
+  let data = dataPreferida
+  let livres = []
+  for (let tentativa = 0; tentativa < 7; tentativa++) {
+    livres = (await api('GET', `/saloes/${s.slug}/disponibilidade/horarios?data=${data}&profissionais=${s.ids[quem]}&duracao=${duracao}`))
+      .filter((h) => h.livre).map((h) => h.hora)
+    if (livres.length) break
+    data = diaSeguinte(data)
+  }
   const escolhida = livres.includes(hora) ? hora : livres[0]
-  if (!escolhida) throw new Error(`sem horário livre em ${data} para ${item}`)
+  if (!escolhida) throw new Error(`sem horário livre de ${dataPreferida} até ${data} para ${item}`)
   const r = await api('POST', `/saloes/${s.slug}/agendamentos`, {
     token: clienteSessao.token,
     corpo: {
