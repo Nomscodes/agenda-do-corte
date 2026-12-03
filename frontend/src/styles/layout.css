@@ -19,17 +19,21 @@
 
 /* ---------- cabecalho do cliente / portal ---------- */
 .client-header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--c-line); }
-.client-header-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 40px; }
+.client-header-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(40px, calc((100% - var(--largura-conteudo)) / 2)); }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; color: inherit; }
 .brand .logo64 { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; background: var(--c-primary); color: var(--c-on-primary); border-radius: 50%; font-family: var(--font-body); font-size: var(--fs-base); font-weight: 700; text-align: center; }
 .brand .logo64.plain { background: transparent; }
 .brand .logo64 img { width: 100%; height: 100%; padding: 4px; object-fit: contain; }
 .brand-name { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 600; color: var(--c-ink); line-height: 1.25; }
+.portal-brand .brand-name { font-family: var(--font-display); font-weight: 400; }
 .brand-sub { font-size: var(--fs-label); letter-spacing: 0.02em; color: var(--label); }
 .nav-client { display: flex; align-items: center; gap: 26px; font-size: var(--fs-sm); }
 .nav-client a, .nav-client button.navlink { padding: 0 0 3px; background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; color: var(--text); text-decoration: none; cursor: pointer; }
 .nav-client a:hover, .nav-client button.navlink:hover { color: var(--c-ink); }
 .nav-client a[aria-current='page'] { border-bottom-color: var(--c-accent); font-weight: 700; color: var(--c-ink); }
+.nav-client a.nav-destaque { padding: 7px 16px; border-bottom: 0; border-radius: 999px; background: var(--c-primary); color: var(--c-on-primary); font-weight: 600; }
+.nav-client a.nav-destaque:hover { background: var(--c-primary-hover); color: var(--c-on-primary); }
+.nav-client a.nav-destaque[aria-current='page'] { font-weight: 600; color: var(--c-on-primary); }
 .menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; background: none; border: 1px solid var(--c-line); border-radius: 5px; color: var(--c-ink); cursor: pointer; }
 
 /* hero e secoes do portal */
@@ -38,10 +42,14 @@
 .portal-section { padding: 30px; }
 .portal-section + .portal-section { padding-top: 0; }
 .section-title { margin: 0 0 16px; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0; text-transform: uppercase; color: var(--text); }
-.portal-footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 30px; border-top: 1px solid var(--c-line); font-size: var(--fs-sm); color: var(--label); line-height: 1.7; }
+.section-title.centro { text-align: center; }
+.portal-footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px max(30px, calc((100% - var(--largura-conteudo)) / 2)); border-top: 1px solid var(--c-line); font-size: var(--fs-sm); color: var(--label); line-height: 1.7; }
 .portal-footer a { color: inherit; }
-.map-box { margin: 0 30px 24px; padding: 20px; text-align: center; background: var(--c-soft); border: 1px solid var(--c-line); border-radius: 8px; font-size: var(--fs-sm); }
-.sub-page { padding: 30px; max-width: 780px; }
+.map-section { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: var(--largura-conteudo); margin: 0 auto; padding: 0 30px 30px; }
+.map-frame { display: block; width: 50%; min-width: 280px; height: 300px; border: 1px solid var(--c-line); border-radius: 8px; }
+.map-aviso { width: 50%; min-width: 280px; margin: 0; padding: 16px 20px; text-align: center; background: var(--c-soft); border: 1px solid var(--c-line); border-radius: 8px; font-size: var(--fs-sm); }
+.sub-page { padding: 30px; max-width: var(--largura-conteudo); margin: 0 auto; }
+.largura { max-width: var(--largura-conteudo); margin: 0 auto; }
 
 /* ---------- painel (responsavel) ---------- */
 .admin-layout { display: flex; min-height: 100dvh; }
@@ -54,7 +62,8 @@
 .side-backdrop, .side-close { display: none; }
 .admin-main { flex: 1; min-width: 0; }
 .topbar-admin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 30px; border-bottom: 1px solid var(--line); background: #fff; }
-.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-family: var(--font-body); font-size: var(--fs-md); font-weight: 600; color: var(--c-ink); }
+.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 400; color: var(--c-ink); }
+.topbar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 400; color: var(--c-ink); }
 .topbar-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-right { display: flex; align-items: center; flex-shrink: 0; gap: 14px; }
 .panel { padding: 26px 30px; }
@@ -81,10 +90,12 @@
   /* no menu do celular o sino vira uma linha, como os links; a lista abre logo abaixo dele */
   .nav-client .bell-wrap { padding: 10px 4px; border-bottom: 1px solid var(--c-line); }
   .nav-client .bell-panel { top: 56px; left: 0; right: auto; }
+  .nav-client a.nav-destaque { padding: 14px 16px; border-radius: 8px; text-align: center; }
 }
 
 /* celular */
 @media (max-width: 720px) {
+  :root { --fs-mono: 0.875rem; }
   .topbar-simple { padding: 12px 16px; font-size: var(--fs-sm); }
   .center-col { padding: 24px 16px 40px; }
   .auth-card { padding: 22px 18px; }
@@ -94,7 +105,8 @@
   .hero { min-height: 130px; padding: 24px 16px; }
   .portal-section { padding: 22px 16px; }
   .portal-footer { padding: 18px 16px; font-size: var(--fs-sm); }
-  .map-box { margin: 0 16px 20px; }
+  .map-section { padding: 0 16px 20px; }
+  .map-frame, .map-aviso { width: 100%; min-width: 0; }
   .sub-page { padding: 22px 16px; }
   .topbar-admin { padding: 10px 14px; min-height: 60px; }
   .panel { padding: 20px 16px 48px; }

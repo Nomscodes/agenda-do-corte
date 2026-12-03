@@ -9,7 +9,7 @@ public final class Slugs {
 
     /** Rotas fixas do front: não podem ser slug de barbearia. */
     public static final Set<String> RESERVADOS = Set.of(
-            "login", "recuperar-senha", "acesso", "buscar", "meus-agendamentos",
+            "login", "recuperar-senha", "acesso", "buscar", "meus-agendamentos", "meus-dados",
             "avaliar", "painel", "agenda", "api", "auth", "saloes");
 
     private Slugs() {

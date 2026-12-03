@@ -14,16 +14,18 @@ import br.com.cadeiralivre.api.agendamento.Agendamento;
 import br.com.cadeiralivre.api.agendamento.AgendamentoRepository;
 import br.com.cadeiralivre.api.agendamento.StatusAgendamento;
 import br.com.cadeiralivre.api.agendamento.dto.MeuAgendamentoResponse;
+import br.com.cadeiralivre.api.common.cripto.Criptografia;
 import br.com.cadeiralivre.api.common.exception.ApiException;
 import br.com.cadeiralivre.api.notificacao.NotificacaoService;
 import br.com.cadeiralivre.api.notificacao.TipoNotificacao;
 import br.com.cadeiralivre.api.security.UsuarioLogado;
+import br.com.cadeiralivre.api.usuario.dto.AtualizacaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.ContaResponse;
 import br.com.cadeiralivre.api.usuario.dto.ExclusaoContaRequest;
 import br.com.cadeiralivre.api.usuario.dto.TrocaSenhaRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Conta do cliente: ver os próprios dados, trocar a senha e excluir a conta (LGPD). */
+/** Conta do cliente: ver e corrigir os próprios dados, trocar a senha e excluir a conta (LGPD). */
 @Service
 @RequiredArgsConstructor
 public class ContaClienteService {
@@ -35,15 +37,40 @@ public class ContaClienteService {
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ClienteRepository clienteRepository;
+    private final UsuarioRepository usuarioRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final NotificacaoService notificacaoService;
     private final PasswordEncoder passwordEncoder;
+    private final Criptografia criptografia;
     private final Clock clock;
 
     /** LGPD (direito de acesso): o cliente vê os dados pessoais que o sistema guarda dele. */
     @Transactional(readOnly = true)
     public ContaResponse meusDados() {
         return ContaResponse.de(clienteLogado());
+    }
+
+    /**
+     * LGPD (direito de correção): o cliente corrige nome, e-mail e telefone, com as mesmas regras do cadastro.
+     * Os agendamentos já feitos continuam com o nome e o telefone da época (são o histórico do salão).
+     */
+    @Transactional
+    public ContaResponse atualizarConta(AtualizacaoContaRequest req) {
+        Cliente cliente = clienteLogado();
+        String email = req.email().trim().toLowerCase();
+        String emailHash = criptografia.hash(email);
+
+        // trocou de e-mail: o novo não pode ser de outra conta (cliente, dono ou funcionário)
+        if (!emailHash.equals(cliente.getEmailHash()) && usuarioRepository.existsByEmailHash(emailHash)) {
+            throw ApiException.conflito("Este e-mail já está cadastrado.");
+        }
+
+        cliente.setNome(req.nome().trim());
+        cliente.setEmail(email);
+        // o login procura a conta pelo hash do e-mail, então ele muda junto
+        cliente.setEmailHash(emailHash);
+        cliente.setTelefone(req.telefone().trim());
+        return ContaResponse.de(cliente);
     }
 
     @Transactional

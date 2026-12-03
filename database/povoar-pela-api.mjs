@@ -8,8 +8,15 @@
 // Pode rodar de novo: o salão cujo dono já existe é pulado. Para recriar com os dados novos, zere o banco antes.
 // As datas são calculadas a partir de hoje, então os agendamentos sempre caem nos próximos dias úteis.
 // Todas as contas usam a senha 12345678 (só para demonstração).
+// As imagens do portal (logo, capa e galeria) vêm de database/imagens/<chave-do-salão>/:
+//   logo.png, capa.png e galeria-1.png, galeria-2.png... (as da galeria são ilustrações de exemplo).
+
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const API = process.env.API_URL || 'http://localhost:8080/api'
+const IMAGENS = join(dirname(fileURLToPath(import.meta.url)), 'imagens')
 const SENHA = '12345678'
 
 // ---------- chamadas à API ----------
@@ -91,6 +98,20 @@ const TER_SAB = [2, 3, 4, 5, 6]
  * Cria o dono e o salão completo. Se a conta do dono já existe, o salão já foi povoado: devolve null.
  * servicos: [{ nome, preco, duracao, descricao, quem: [chaves dos profissionais] }]
  */
+/** Logo, capa e galeria do salão como data URI PNG. Quem não tem arquivo fica sem a imagem (null). */
+function lerImagens(chave) {
+  const pasta = join(IMAGENS, chave)
+  const vazio = { logo: null, capa: null, galeria: null }
+  if (!existsSync(pasta)) return vazio
+  const uri = (arquivo) => `data:image/png;base64,${readFileSync(join(pasta, arquivo)).toString('base64')}`
+  const galeria = readdirSync(pasta).filter((a) => /^galeria-\d+\.png$/.test(a)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]))
+  return {
+    logo: existsSync(join(pasta, 'logo.png')) ? uri('logo.png') : null,
+    capa: existsSync(join(pasta, 'capa.png')) ? uri('capa.png') : null,
+    galeria: galeria.length ? galeria.map(uri) : null,
+  }
+}
+
 async function salao(cfg) {
   let sessao
   try {
@@ -130,7 +151,7 @@ async function salao(cfg) {
   }
 
   // portal, horários, configurações e publicação
-  await api('PUT', '/painel/portal', { token, corpo: { ...cfg.portal, logo: null, capa: null, galeria: null, adminIds: null } })
+  await api('PUT', '/painel/portal', { token, corpo: { ...cfg.portal, ...lerImagens(cfg.chave), adminIds: null } })
   await api('PUT', '/painel/horarios/salao', { token, corpo: cfg.horarioSalao })
   for (const [chave, h] of Object.entries(cfg.horarioProfissionais || {})) {
     await api('PUT', `/painel/horarios/profissionais/${ids[chave]}`, { token, corpo: h })

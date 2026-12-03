@@ -15,22 +15,22 @@ export default function PortalHome() {
         className={`hero${salao.capa ? ' com-capa' : ''}`} aria-label="Apresentação"
         style={salao.capa ? { backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)), url("${salao.capa}")` } : undefined}
       >
-        <Link to={`${base}/agendar`} className="btn">Agendar horário</Link>
       </section>
 
+      <div className="largura">
       <section className="portal-section" aria-labelledby="titulo-destaques">
-        <h2 className="section-title" id="titulo-destaques">Serviços em destaque</h2>
+        <h2 className="section-title centro" id="titulo-destaques">Serviços em destaque</h2>
         {destaques.length === 0 ? (
           <p className="hint">Este salão ainda não cadastrou serviços.</p>
         ) : (
-          <div className="grid-cards">
+          <div className="grid-cards centro">
             {destaques.map((s) => (
-              <article className="card-box" key={s.id}>
+              <article className="card-box card-servico" key={s.id}>
                 <div className="thumb" aria-hidden="true">foto</div>
                 <h3 className="card-title">{s.nome}</h3>
-                <div className="meta">
-                  {money(s.preco)} &middot; {formatDuration(s.duracao)}
-                  {s.profissionalIds.length > 0 && <> &middot; {s.profissionalIds.map(nomeProf).filter(Boolean).join(', ')}</>}
+                <div className="card-servico-info">
+                  <div className="meta">{money(s.preco)} &middot; {formatDuration(s.duracao)}</div>
+                  {s.profissionalIds.length > 0 && <div className="meta">{s.profissionalIds.map(nomeProf).filter(Boolean).join(', ')}</div>}
                 </div>
                 <Link to={`${base}/agendar?servico=${s.id}`} className="btn small block">selecionar</Link>
               </article>
@@ -47,6 +47,7 @@ export default function PortalHome() {
           </div>
         </section>
       )}
+      </div>
     </>
   )
 }

@@ -13,6 +13,18 @@ const staff = async (email = 'admin', senha = 'admin') => {
 const funcionario = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1' } }))
 const cliente = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
 
+/** horario de agora + minutos, no formato que o mock guarda (data local e HH:mm) */
+const emMinutos = (min) => {
+  const d = new Date(Date.now() + min * 60000)
+  const p = (n) => String(n).padStart(2, '0')
+  return { data: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hora: `${p(d.getHours())}:${p(d.getMinutes())}` }
+}
+/** agendamento confirmado ligado a conta do cliente de exemplo (pelo telefone) */
+const agendar = (id, { data, hora }, telefone = '62955550000') => getDb().agendamentos.push({
+  id, salaoId: 's1', clienteNome: 'Gabriel Naoki', clienteWhats: telefone, itens: [{ servicoId: 'sv1', profissionalId: 'p1' }],
+  data, hora, duracao: 30, valor: 45, status: 'confirmado', avaliado: false,
+})
+
 /** primeiro dia util dentro de `limite` dias a partir de amanha que o salao tenha horario livre */
 async function primeiroHorarioLivre(profissionais, duracao) {
   for (let n = 1; n < 25; n++) {
@@ -144,6 +156,51 @@ describe('cliente', () => {
   })
   it('sem acesso temporario nao ve historico', async () => {
     await expect(api.get('/cliente/agendamentos', { as: 'cliente' })).rejects.toMatchObject({ status: 401 })
+  })
+  it('conta: le, corrige e continua achando a conta e os horarios depois de trocar o telefone', async () => {
+    cliente()
+    agendar('x0', { data: addDaysISO(todayISO(), 5), hora: '10:00' })
+    expect(await api.get('/cliente/conta', { as: 'cliente' })).toMatchObject({ id: 'c1', nome: 'Gabriel Naoki', email: 'cliente@teste.com', telefone: '62955550000' })
+    const novo = await api.put('/cliente/conta', { nome: ' Gabriel Silva ', email: 'CLIENTE@teste.com ', telefone: '62988887777' }, { as: 'cliente' })
+    expect(novo).toMatchObject({ nome: 'Gabriel Silva', email: 'cliente@teste.com', telefone: '62988887777' })
+    // o token ainda guarda o telefone antigo: a conta continua sendo achada, e o horario feito antes tambem
+    expect((await api.get('/cliente/conta', { as: 'cliente' })).nome).toBe('Gabriel Silva')
+    expect((await api.get('/cliente/agendamentos', { as: 'cliente' })).some((a) => a.id === 'x0')).toBe(true)
+  })
+  it('conta: e-mail de outra conta vira 409 e campos invalidos viram 422 com a mensagem do backend', async () => {
+    cliente()
+    await expect(api.put('/cliente/conta', { nome: 'Gabriel', email: 'admin@teste.com', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 409, message: 'Este e-mail já está cadastrado.' })
+    await expect(api.put('/cliente/conta', { nome: '  ', email: 'cliente@teste.com', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Dados inválidos.' })
+    await expect(api.put('/cliente/conta', { nome: 'Gabriel', email: 'nao-e-email', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422 })
+  })
+  it('conta: troca de senha com 204, e erros de senha atual, senha igual e senha curta', async () => {
+    cliente()
+    await api.put('/cliente/conta/senha', { senhaAtual: '12345678', novaSenha: 'nova12345' }, { as: 'cliente' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'errada', novaSenha: 'outra1234' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'A senha atual está incorreta.' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'nova12345', novaSenha: 'nova12345' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'A nova senha precisa ser diferente da atual.' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'nova12345', novaSenha: 'curta' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Dados inválidos.' })
+  })
+  it('excluir: senha errada e horario fora do prazo bloqueiam; senha certa cancela os futuros e apaga a conta', async () => {
+    cliente()
+    await expect(api.post('/cliente/conta/excluir', { senha: 'errada' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Senha incorreta.' })
+    // daqui a 1 hora o salao (cancelamento com 4 horas) nao deixa mais cancelar: a exclusao espera o atendimento
+    agendar('x2', emMinutos(60))
+    await expect(api.post('/cliente/conta/excluir', { senha: '12345678' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining('não pode mais ser cancelado') })
+    expect(getDb().agendamentos.find((a) => a.id === 'x2').status).toBe('confirmado') // nada foi alterado
+    getDb().agendamentos.find((a) => a.id === 'x2').status = 'finalizado'
+    agendar('x0', { data: addDaysISO(todayISO(), 5), hora: '10:00' })
+    await api.post('/cliente/conta/excluir', { senha: '12345678' }, { as: 'cliente' })
+    expect(getDb().agendamentos.find((a) => a.id === 'x0')).toMatchObject({ status: 'cancelado', clienteNome: 'Cliente removido', clienteWhats: 'removido' })
+    expect(getDb().clientes.some((c) => c.id === 'c1')).toBe(false)
+    await expect(api.get('/cliente/conta', { as: 'cliente' })).rejects.toMatchObject({ status: 401 })
   })
 })
 
