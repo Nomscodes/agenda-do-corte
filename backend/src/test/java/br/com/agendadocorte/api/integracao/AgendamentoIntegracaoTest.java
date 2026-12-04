@@ -1,7 +1,9 @@
 package br.com.agendadocorte.api.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -18,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -91,6 +94,19 @@ class AgendamentoIntegracaoTest {
                         "clienteWhats", "(62) 98100-0010"))
                 .retrieve().body(Map.class);
         assertThat(pedido.get("status")).isEqualTo("PENDENTE");
+        // o pedido pendente não ocupa a agenda do profissional (fila D7), mas ocupa a do cliente:
+        // ele não pode pedir outro atendimento no mesmo horário
+        String mesmoDia = dia.toString(); // a lambda abaixo precisa de uma variável que não muda
+        HttpClientErrorException choque = assertThrows(HttpClientErrorException.class,
+                () -> api.post().uri("/saloes/{slug}/agendamentos", slug)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenCliente).contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of("itens", List.of(Map.of("servicoId", corte.get("id"), "profissionalId", profissionalId)),
+                                "data", mesmoDia, "hora", "10:00", "clienteNome", "Gabriel Naoki (cliente)",
+                                "clienteWhats", "(62) 98100-0010"))
+                        .retrieve().toBodilessEntity());
+        assertThat(choque.getStatusCode().value()).isEqualTo(409);
+        assertThat(choque.getResponseBodyAsString(StandardCharsets.UTF_8))
+                .contains("Você já tem um horário em").contains("às 10:00");
 
         // 3. o dono vê o pedido no painel e no sino, com o serviço vindo dos itens
         List<Map<String, Object>> painel = api.get().uri("/painel/agendamentos?data={d}", dia)
@@ -130,6 +146,15 @@ class AgendamentoIntegracaoTest {
                 .anyMatch(t -> t.contains("pediu Corte com"))
                 .anyMatch(t -> t.contains("cancelou Corte com"))
                 .noneMatch(t -> t.contains("Corte + Corte"));
+
+        // 7. com o horário cancelado, o cliente pode pedir o mesmo horário de novo
+        Map<String, Object> deNovo = api.post().uri("/saloes/{slug}/agendamentos", slug)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenCliente).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("itens", List.of(Map.of("servicoId", corte.get("id"), "profissionalId", profissionalId)),
+                        "data", dia.toString(), "hora", "10:00", "clienteNome", "Gabriel Naoki (cliente)",
+                        "clienteWhats", "(62) 98100-0010"))
+                .retrieve().body(Map.class);
+        assertThat(deNovo.get("status")).isEqualTo("PENDENTE");
     }
 
     private static String gerarChaveBase64(int tamanhoEmBytes) {
