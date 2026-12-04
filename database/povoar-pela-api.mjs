@@ -297,7 +297,8 @@ const SALOES = [
     horarioProfissionais: { rafael: semana(SEG_SEX, '09:00', '18:00', ['09:00', '14:00']) },
     configuracoes: { atendimento: 'local', cancelamentoHoras: 4, funcionariosEditamHorario: true },
     agendamentos: [
-      { cliente: 'amanda', item: 'Corte + Barba', quem: 'rafael', dia: 0, hora: '10:00', status: 'aprovar' },
+      // 15:00: às 10:00 a Amanda já está na Lâmina Clássica (o cliente não pode ter dois horários juntos)
+      { cliente: 'amanda', item: 'Corte + Barba', quem: 'rafael', dia: 0, hora: '15:00', status: 'aprovar' },
       { cliente: 'ana', item: 'Corte masculino', quem: 'diego', dia: 0, hora: '14:00', status: 'aprovar' },
       { cliente: 'bruno', item: 'Pigmentação', quem: 'diego', dia: 1, hora: '10:00' },
       { cliente: 'carla', item: 'Sobrancelha', quem: 'lucas', dia: 1, hora: '15:00' },
@@ -348,7 +349,8 @@ const SALOES = [
     horarioProfissionais: { bruno: semana(SEG_SEX, '09:00', '18:00') },
     configuracoes: { atendimento: 'local', cancelamentoHoras: 2, funcionariosEditamHorario: false },
     agendamentos: [
-      { cliente: 'bruno', item: 'Corte masculino', quem: 'bruno', dia: 3, hora: '09:00' },
+      // 11:00: às 09:00 o Bruno já está na Sete Lâminas (o cliente não pode ter dois horários juntos)
+      { cliente: 'bruno', item: 'Corte masculino', quem: 'bruno', dia: 3, hora: '11:00' },
       { cliente: 'tiago', item: 'Barba', quem: 'bruno', dia: 4, hora: '10:00' },
     ],
   },
