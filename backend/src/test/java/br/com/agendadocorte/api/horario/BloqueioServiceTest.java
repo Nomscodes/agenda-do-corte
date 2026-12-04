@@ -291,7 +291,7 @@ class BloqueioServiceTest {
 
         bloqueioService.fecharDia(feriado, "Consciência Negra");
 
-        verify(notificacaoService).avisoDoSalao(aprovado, "A Barbearia Naoki não vai abrir em 20/11 (Consciência Negra)."
+        verify(notificacaoService).avisoDoSalao(aprovado, "Barbearia Naoki não vai abrir em 20/11 (Consciência Negra)."
                 + " Seu horário das 10:00 continua marcado: fale com o salão para remarcar.");
         verify(notificacaoService).avisoDoSalao(eq(pendente), anyString());
         verify(notificacaoService, never()).avisoDoSalao(eq(cancelado), anyString());
@@ -347,7 +347,7 @@ class BloqueioServiceTest {
 
         // o motivo da folga é do profissional e não aparece para o cliente
         verify(notificacaoService).avisoDoSalao(comEle, "Naoki não vai atender em 20/11. Seu horário das 10:00"
-                + " na Barbearia Naoki continua marcado: fale com o salão para remarcar.");
+                + " em Barbearia Naoki continua marcado: fale com o salão para remarcar.");
         verify(notificacaoService, never()).avisoDoSalao(eq(comOutro), anyString());
     }
 
