@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -42,6 +43,9 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AgendamentoService {
+
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final AgendamentoRepository agendamentoRepository;
     private final BarbeariaRepository barbeariaRepository;
@@ -95,11 +99,23 @@ public class AgendamentoService {
         // sem login o agendamento continua funcionando, só não aparece em "meus agendamentos"
         UUID clienteId = UsuarioLogado.clienteId();
         if (clienteId != null) {
+            conferirAgendaDoCliente(clienteId, req.data(), req.hora(), fim);
             clienteRepository.findById(clienteId).ifPresent(a::setCliente);
         }
         Agendamento salvo = agendamentoRepository.save(a);
         notificacaoService.paraDono(salvo, TipoNotificacao.NOVO_AGENDAMENTO);
         return AgendamentoCriadoResponse.de(salvo);
+    }
+
+    // o cliente não pode estar em dois lugares ao mesmo tempo: vale para pedidos pendentes e aprovados,
+    // em qualquer salão (só para quem está logado: sem login não dá para saber quem é)
+    private void conferirAgendaDoCliente(UUID clienteId, LocalDate data, LocalTime inicio, LocalTime fim) {
+        List<Agendamento> noMesmoHorario = agendamentoRepository.doClienteNoHorario(clienteId, data, inicio, fim);
+        if (noMesmoHorario.isEmpty()) return;
+        Agendamento outro = noMesmoHorario.get(0);
+        throw ApiException.conflito("Você já tem um horário em " + outro.getData().format(DIA) + " às "
+                + outro.getHoraInicio().format(HORA) + " (" + outro.getBarbearia().getNomeFantasia()
+                + "). Escolha outro horário.");
     }
 
     // cada item é um serviço OU um combo do salão, com um profissional que atende e faz aquilo
