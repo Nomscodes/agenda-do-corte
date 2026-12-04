@@ -37,6 +37,7 @@ public record NotificacaoResponse(UUID id, TipoNotificacao tipo, String titulo, 
         String dia = a.getData().format(DIA);
         String hora = a.getHoraInicio().format(HORA);
 
+        // o nome do salão vai sem "A"/"na" na frente: pode ser "Espaço Aurora", "Studio Juliana Matos"...
         String texto = switch (n.getTipo()) {
             case NOVO_AGENDAMENTO -> cliente + " pediu " + servico + " com " + profissional
                     + " em " + dia + " às " + hora + ". Aprove ou recuse no painel.";
@@ -45,18 +46,19 @@ public record NotificacaoResponse(UUID id, TipoNotificacao tipo, String titulo, 
             case LEMBRETE_DONO -> cliente + " tem horário às " + hora + " com " + profissional + " (" + servico + ").";
             case CONCLUIDO_PARA_DONO -> "O atendimento de " + cliente + " (" + servico + ") foi concluído."
                     + " O cliente já pode avaliar o serviço.";
-            case HORARIO_APROVADO -> "A barbearia confirmou seu " + servico + " com " + profissional
+            case HORARIO_APROVADO -> "O salão confirmou seu horário de " + servico + " com " + profissional
                     + " em " + dia + " às " + hora + ".";
-            case HORARIO_RECUSADO -> "A barbearia não pôde aceitar seu " + servico
+            case HORARIO_RECUSADO -> "O salão não pôde aceitar seu horário de " + servico
                     + " em " + dia + " às " + hora + ". Escolha outro horário.";
-            case ATENDIMENTO_CONCLUIDO -> "Seu " + servico + " com " + profissional + " foi concluído. Toque para avaliar.";
-            case PEDIDO_AVALIACAO -> "A " + a.getBarbearia().getNomeFantasia() + " quer saber como foi seu " + servico
-                    + " com " + profissional + ". Toque para avaliar.";
+            case ATENDIMENTO_CONCLUIDO -> "Seu atendimento de " + servico + " com " + profissional
+                    + " foi concluído. Toque para avaliar.";
+            case PEDIDO_AVALIACAO -> a.getBarbearia().getNomeFantasia() + " quer saber como foi seu atendimento de "
+                    + servico + " com " + profissional + ". Toque para avaliar.";
             // aviso do dono, alerta do funcionário e avisos do salão ao cliente: o texto ficou guardado
             case AVISO_EQUIPE, ALERTA_FUNCIONARIO, HORARIO_CANCELADO_PELO_SALAO, AVISO_DO_SALAO -> n.getTexto();
             case ATENDIMENTO_NA_AGENDA -> cliente + " marcou " + servico + " com você em " + dia + " às " + hora + ".";
             case LEMBRETE_CLIENTE -> servico + " com " + profissional + " em " + dia + " às " + hora
-                    + ", na " + a.getBarbearia().getNomeFantasia() + ".";
+                    + ", em " + a.getBarbearia().getNomeFantasia() + ".";
         };
 
         return new NotificacaoResponse(n.getId(), n.getTipo(), n.getTipo().getTitulo(), texto,
