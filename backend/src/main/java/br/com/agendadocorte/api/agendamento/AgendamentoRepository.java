@@ -72,6 +72,25 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, UUID> 
                            @Param("fim") LocalTime fim);
 
     /**
+     * O cliente não pode estar em dois lugares ao mesmo tempo: os horários dele, pendentes ou aprovados,
+     * em qualquer salão, que sobreponham o intervalo [inicio, fim). O service usa o primeiro na mensagem.
+     */
+    @Query("""
+            select a from Agendamento a join fetch a.barbearia
+            where a.cliente.id = :clienteId
+              and a.data = :data
+              and a.status in (br.com.agendadocorte.api.agendamento.StatusAgendamento.PENDENTE,
+                               br.com.agendadocorte.api.agendamento.StatusAgendamento.APROVADO)
+              and a.horaInicio < :fim
+              and a.horaFim > :inicio
+            order by a.horaInicio
+            """)
+    List<Agendamento> doClienteNoHorario(@Param("clienteId") UUID clienteId,
+                                         @Param("data") LocalDate data,
+                                         @Param("inicio") LocalTime inicio,
+                                         @Param("fim") LocalTime fim);
+
+    /**
      * D7 (fila por ordem de chegada): existe outro pedido PENDENTE do mesmo profissional, no mesmo horário,
      * que chegou antes deste? Se existir, ele tem a vez.
      */
