@@ -104,7 +104,7 @@ describe('login', () => {
     expect(within(atuacao).getByRole('radio', { name: 'Profissional autônomo' })).toBeChecked() // padrao
     expect(within(atuacao).getByRole('radio', { name: 'Salão com equipe' })).not.toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
-    expect(await screen.findByText('Informe nome e sobrenome.')).toBeInTheDocument()
+    expect(await screen.findByText('Informe seu nome.')).toBeInTheDocument()
     expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
   })
   /** Preenche o cadastro do dono; a atuacao fica no padrao (autonomo) a nao ser que o teste troque. */
