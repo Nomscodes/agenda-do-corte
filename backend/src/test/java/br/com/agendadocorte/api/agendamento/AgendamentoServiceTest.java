@@ -202,6 +202,34 @@ class AgendamentoServiceTest {
         ArgumentCaptor<Agendamento> salvo = ArgumentCaptor.forClass(Agendamento.class);
         verify(agendamentoRepository).save(salvo.capture());
         assertSame(joao, salvo.getValue().getCliente());
+        // conferiu a agenda dele no intervalo do pedido (10:00 até 10:30)
+        verify(agendamentoRepository).doClienteNoHorario(joao.getId(), amanha, dezHoras, dezEMeia);
+    }
+
+    @Test
+    void clienteComOutroHorarioNoMesmoMomentoRecebe409() {
+        // o João já tem um horário às 10:00 em outro salão: não dá para estar nos dois lugares
+        Cliente joao = new Cliente();
+        joao.setId(UUID.randomUUID());
+        logarComoCliente(joao.getId());
+        salaoServicoEProfissionalExistem();
+        when(disponibilidadeService.estaLivre(barbearia, List.of(rafael), amanha, dezHoras, 30)).thenReturn(true);
+        Barbearia outroSalao = new Barbearia();
+        outroSalao.setNomeFantasia("Espaço Aurora");
+        Agendamento jaMarcado = new Agendamento();
+        jaMarcado.setBarbearia(outroSalao);
+        jaMarcado.setData(amanha);
+        jaMarcado.setHoraInicio(dezHoras);
+        when(agendamentoRepository.doClienteNoHorario(joao.getId(), amanha, dezHoras, dezEMeia))
+                .thenReturn(List.of(jaMarcado));
+
+        ApiException erro = assertThrows(ApiException.class,
+                () -> agendamentoService.solicitar("barbearia-teste", pedido(amanha, dezHoras)));
+
+        assertEquals(409, erro.getStatus().value());
+        assertEquals("Você já tem um horário em 11/11 às 10:00 (Espaço Aurora). Escolha outro horário.", erro.getMessage());
+        verify(agendamentoRepository, never()).save(any());
+        verifyNoInteractions(notificacaoService);
     }
 
     @Test
@@ -216,6 +244,8 @@ class AgendamentoServiceTest {
         verify(agendamentoRepository).save(salvo.capture());
         assertNull(salvo.getValue().getCliente());
         verify(clienteRepository, never()).findById(any());
+        // sem login não dá para saber quem é, então não confere a agenda do cliente
+        verify(agendamentoRepository, never()).doClienteNoHorario(any(), any(), any(), any());
     }
 
     @Test
