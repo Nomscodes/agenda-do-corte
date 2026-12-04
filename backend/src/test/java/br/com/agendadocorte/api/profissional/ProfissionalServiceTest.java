@@ -250,7 +250,7 @@ class ProfissionalServiceTest {
 
         profissionalService.excluir(diego.getId());
 
-        verify(notificacaoService).avisoDoSalao(amanha, "Diego não faz mais parte da equipe da Barbearia Gabriel Naoki."
+        verify(notificacaoService).avisoDoSalao(amanha, "Diego não faz mais parte da equipe de Barbearia Gabriel Naoki."
                 + " Seu horário de 11/11 às 10:00 continua marcado: fale com o salão para remarcar.");
         verify(notificacaoService).avisoDoSalao(eq(pendente), anyString());
         verify(notificacaoService, never()).avisoDoSalao(eq(cancelado), anyString());
