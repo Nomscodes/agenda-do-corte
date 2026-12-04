@@ -77,7 +77,8 @@ public class BloqueioService {
         // o motivo do dia fechado já aparece no calendário do portal, então pode ir no aviso
         String porque = motivo == null || motivo.isBlank() ? "" : " (" + motivo.trim() + ")";
         for (Agendamento a : marcadosNoDia(data)) {
-            notificacaoService.avisoDoSalao(a, "A " + a.getBarbearia().getNomeFantasia() + " não vai abrir em "
+            // o nome do salão vai sem "A" na frente: pode ser "Espaço Aurora", "Studio Juliana Matos"...
+            notificacaoService.avisoDoSalao(a, a.getBarbearia().getNomeFantasia() + " não vai abrir em "
                     + a.getData().format(DIA) + porque + ". Seu horário das " + a.getHoraInicio().format(HORA)
                     + " continua marcado: fale com o salão para remarcar.");
         }
@@ -103,7 +104,7 @@ public class BloqueioService {
         for (Agendamento a : marcadosNoDia(data)) {
             if (!temOProfissional(a, p)) continue;
             notificacaoService.avisoDoSalao(a, nome + " não vai atender em " + a.getData().format(DIA)
-                    + ". Seu horário das " + a.getHoraInicio().format(HORA) + " na "
+                    + ". Seu horário das " + a.getHoraInicio().format(HORA) + " em "
                     + a.getBarbearia().getNomeFantasia() + " continua marcado: fale com o salão para remarcar.");
         }
     }

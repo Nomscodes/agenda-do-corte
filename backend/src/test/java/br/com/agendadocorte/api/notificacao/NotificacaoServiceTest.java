@@ -147,7 +147,7 @@ class NotificacaoServiceTest {
 
         NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.HORARIO_APROVADO));
 
-        assertEquals("A barbearia confirmou seu Corte com Diego em 12/11 às 14:00.", r.texto());
+        assertEquals("O salão confirmou seu horário de Corte com Diego em 12/11 às 14:00.", r.texto());
     }
 
     @Test
@@ -193,7 +193,7 @@ class NotificacaoServiceTest {
         assertNull(n.getBarbearia());
         // o agendamento vai ser apagado: o aviso fica só com o texto, sem o nome do cliente
         assertNull(n.getAgendamento());
-        assertEquals("Seu horário de Corte em 12/11 às 14:00 na Barbearia Teste - Gabriel Naoki foi cancelado pelo profissional.",
+        assertEquals("Seu horário de Corte em 12/11 às 14:00 em Barbearia Teste - Gabriel Naoki foi cancelado pelo profissional.",
                 n.getTexto());
         assertEquals(agora, n.getCriadaEm());
     }
@@ -289,7 +289,33 @@ class NotificacaoServiceTest {
         NotificacaoResponse n = notificacaoService.listarDoCliente().get(0);
 
         assertEquals("Horário confirmado", n.titulo());
-        assertEquals("A barbearia confirmou seu Corte com Diego Santos em 12/11 às 14:00.", n.texto());
+        assertEquals("O salão confirmou seu horário de Corte com Diego Santos em 12/11 às 14:00.", n.texto());
+    }
+
+    @Test
+    void pedidoRecusadoFalaDoHorarioDoCliente() {
+        NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.HORARIO_RECUSADO));
+
+        assertEquals("Pedido não aceito", r.titulo());
+        assertEquals("O salão não pôde aceitar seu horário de Corte em 12/11 às 14:00. Escolha outro horário.", r.texto());
+    }
+
+    @Test
+    void atendimentoConcluidoConvidaParaAvaliar() {
+        NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.ATENDIMENTO_CONCLUIDO));
+
+        assertEquals("Seu atendimento de Corte com Diego Santos foi concluído. Toque para avaliar.", r.texto());
+    }
+
+    @Test
+    void pedidoDeAvaliacaoComecaPeloNomeDoSalaoSemOA() {
+        // um nome que não combina com "A" na frente: antes saía "A Espaço Aurora quer saber..."
+        barbearia.setNomeFantasia("Espaço Aurora");
+
+        NotificacaoResponse r = NotificacaoResponse.de(notificacao(TipoNotificacao.PEDIDO_AVALIACAO));
+
+        assertEquals("Espaço Aurora quer saber como foi seu atendimento de Corte com Diego Santos. Toque para avaliar.",
+                r.texto());
     }
 
     @Test
@@ -313,7 +339,7 @@ class NotificacaoServiceTest {
         NotificacaoResponse n = notificacaoService.listarDoCliente().get(0);
 
         assertEquals("Seu horário é amanhã", n.titulo());
-        assertEquals("Corte com Diego Santos em 12/11 às 14:00, na Barbearia Teste - Gabriel Naoki.", n.texto());
+        assertEquals("Corte com Diego Santos em 12/11 às 14:00, em Barbearia Teste - Gabriel Naoki.", n.texto());
     }
 
     @Test
