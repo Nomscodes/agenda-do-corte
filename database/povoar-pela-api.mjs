@@ -224,9 +224,9 @@ async function cenarioDaEquipe(s, { ids, dias }) {
 
 // ---------- dados da demonstração ----------
 
-/** Clientes: o primeiro é a conta da apresentação. */
+/** Clientes: o primeiro é a conta da apresentação. Nome e sobrenome, como as telas de cadastro e de agendar pedem. */
 const CLIENTES = {
-  amanda: ['Amanda', 'cliente@teste.com', '(62) 98100-0001'],
+  amanda: ['Amanda Oliveira', 'cliente@teste.com', '(62) 98100-0001'],
   ana: ['Ana Souza', 'ana.souza@teste.com', '(62) 98100-0002'],
   bruno: ['Bruno Costa', 'bruno.costa@teste.com', '(62) 98100-0003'],
   carla: ['Carla Dias', 'carla.dias@teste.com', '(62) 98100-0004'],
