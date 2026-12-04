@@ -49,10 +49,10 @@ function ServicoModal({ servico, profissionais, onClose, onSaved, onDelete }) {
 
   return (
     <Modal title={novo ? 'Cadastro de serviço' : 'Editar serviço'} onClose={onClose}>
-      <Field label="nome do serviço" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+      <Field label="nome do serviço" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => { setF({ ...f, nome: e.target.value }); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
       <div className="form-grid">
-        <Field label="valor (R$)" error={erros.preco} required><input type="text" inputMode="decimal" placeholder="45,00" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} /></Field>
-        <Field label="tempo médio (min)" error={erros.duracao} required><input type="number" inputMode="numeric" min={5} step={5} value={f.duracao} onChange={(e) => setF({ ...f, duracao: e.target.value })} /></Field>
+        <Field label="valor (R$)" error={erros.preco} required><input type="text" inputMode="decimal" placeholder="45,00" value={f.preco} onChange={(e) => { setF({ ...f, preco: e.target.value }); setErros((x) => ({ ...x, preco: undefined })) }} /></Field>
+        <Field label="tempo médio (min)" error={erros.duracao} required><input type="number" inputMode="numeric" min={5} step={5} value={f.duracao} onChange={(e) => { setF({ ...f, duracao: e.target.value }); setErros((x) => ({ ...x, duracao: undefined })) }} /></Field>
       </div>
       <FieldGroup label="profissional(is) que realizam">
         {profissionais.length === 0 ? <p className="hint">Cadastre profissionais para vinculá-los aos serviços.</p>
@@ -102,12 +102,12 @@ function ComboModal({ combo, servicos, profissionais, onClose, onSaved, onDelete
 
   return (
     <Modal title={novo ? 'Novo combo de serviços' : 'Editar combo'} onClose={onClose}>
-      <Field label="nome do combo" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+      <Field label="nome do combo" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => { setF({ ...f, nome: e.target.value }); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
       <FieldGroup label="serviços inclusos" error={erros.servicos}>
-        {servicos.map((s) => <label className="check-row" key={s.id}><input type="checkbox" checked={f.servicoIds.includes(s.id)} onChange={() => alternar(s.id)} /> {s.nome}, {money(s.preco)}</label>)}
+        {servicos.map((s) => <label className="check-row" key={s.id}><input type="checkbox" checked={f.servicoIds.includes(s.id)} onChange={() => { alternar(s.id); setErros((x) => ({ ...x, servicos: undefined })) }} /> {s.nome}, {money(s.preco)}</label>)}
       </FieldGroup>
       <p className="hint">Soma dos serviços individuais: {money(soma)}</p>
-      <Field label="valor final do combo (R$)" error={erros.preco} required><input type="text" inputMode="decimal" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} /></Field>
+      <Field label="valor final do combo (R$)" error={erros.preco} required><input type="text" inputMode="decimal" value={f.preco} onChange={(e) => { setF({ ...f, preco: e.target.value }); setErros((x) => ({ ...x, preco: undefined })) }} /></Field>
       {final > 0 && soma > 0 && final >= soma && <div className="box warn" role="status" style={{ marginTop: 0, marginBottom: 14 }}>O valor final está igual ou acima da soma dos serviços individuais. O combo normalmente deveria ser mais vantajoso.</div>}
       <FieldGroup label="profissional(is) que podem realizar este combo">
         <ProfissionaisCheck profissionais={profissionais} value={f.profissionalIds} onChange={(v) => setF({ ...f, profissionalIds: v })} />
