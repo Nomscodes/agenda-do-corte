@@ -114,7 +114,8 @@ public class ProfissionalService {
             boolean ativo = a.getStatus() == StatusAgendamento.PENDENTE || a.getStatus() == StatusAgendamento.APROVADO;
             boolean aindaVaiAcontecer = LocalDateTime.of(a.getData(), a.getHoraInicio()).isAfter(agora);
             if (!ativo || !aindaVaiAcontecer) continue;
-            notificacaoService.avisoDoSalao(a, nome + " não faz mais parte da equipe da " + a.getBarbearia().getNomeFantasia()
+            // "de" e não "da" antes do nome do salão: pode ser "Espaço Aurora", "Studio Juliana Matos"...
+            notificacaoService.avisoDoSalao(a, nome + " não faz mais parte da equipe de " + a.getBarbearia().getNomeFantasia()
                     + ". Seu horário de " + a.getData().format(DIA) + " às " + a.getHoraInicio().format(HORA)
                     + " continua marcado: fale com o salão para remarcar.");
         }
