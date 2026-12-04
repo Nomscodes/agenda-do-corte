@@ -1,4 +1,4 @@
-# Cadeira Livre
+# Agenda do Corte
 
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 ![Java](https://img.shields.io/badge/Java-21-orange)
@@ -57,7 +57,7 @@ O que mudou em cada versão está no [`CHANGELOG.md`](CHANGELOG.md).
 
 Muitas barbearias de pequeno e médio porte ainda controlam agendamentos em agendas físicas ou por trocas de mensagens. Isso gera conflitos de horário, filas desnecessárias e clientes sem saber se há disponibilidade.
 
-O Cadeira Livre centraliza esse processo em uma plataforma online em que:
+A Agenda do Corte centraliza esse processo em uma plataforma online em que:
 
 - o **cliente** consulta horários disponíveis, escolhe os serviços e solicita um agendamento;
 - o **dono do salão** gerencia serviços, equipe, horários de funcionamento e as solicitações, aprovando ou recusando cada uma;
@@ -157,8 +157,8 @@ No ambiente local, o perfil `dev` já traz valores de desenvolvimento, então o 
 
 1. Clonar o repositório e entrar na branch de homologação:
    ```bash
-   git clone https://github.com/Nomscodes/cadeira-livre.git
-   cd cadeira-livre
+   git clone https://github.com/Nomscodes/agenda-do-corte.git
+   cd agenda-do-corte
    git switch homologacao
    ```
 2. Subir o banco de dados (PostgreSQL na porta **5433**):
@@ -238,7 +238,7 @@ Os testes do frontend usam dados simulados dentro dos próprios testes e não pr
 
 A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (28/11/2026), o backend tem **92%** de cobertura de instruções e **85%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`).
 
-> O JaCoCo não gera o relatório em pastas com acento no caminho. Nesse caso, use uma letra de unidade temporária, por exemplo `subst X: "C:\caminho\do\cadeira-livre"`, e rode os testes a partir de `X:`.
+> O JaCoCo não gera o relatório em pastas com acento no caminho. Nesse caso, use uma letra de unidade temporária, por exemplo `subst X: "C:\caminho\do\agenda-do-corte"`, e rode os testes a partir de `X:`.
 
 ### Como instalar e rodar os testes
 
@@ -284,7 +284,7 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 | Integração da transferência do administrador, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração do agendamento, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 
-Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `CadeiraLivreApiApplicationTests`. Sem Docker, os 4 pulados são esse teste e os três testes de integração (o C-01, o da transferência do administrador e o do agendamento).
+Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `AgendaDoCorteApiApplicationTests`. Sem Docker, os 4 pulados são esse teste e os três testes de integração (o C-01, o da transferência do administrador e o do agendamento).
 
 O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados. O do agendamento cria um salão, o cliente pede um horário, o dono aprova e o teste confere os avisos no sino do dono e do cliente, o histórico e as avaliações do portal.
 
@@ -326,7 +326,7 @@ Resultado esperado: `Test Files 4 passed (4)`, `Tests 131 passed (131)` e o buil
 ## Estrutura do repositório
 
 ```
-cadeira-livre/
+agenda-do-corte/
 ├── backend/        # API REST em Java e Spring Boot (pacotes por funcionalidade)
 ├── frontend/       # Aplicação React com Vite (inclui a API simulada usada nos testes)
 ├── database/       # Script que povoa o banco com dados de demonstração pela API
@@ -344,7 +344,7 @@ As migrations do banco (V1 a V23) ficam em `backend/src/main/resources/db/migrat
 
 - [`docs/api/openapi.yaml`](docs/api/openapi.yaml): contrato da API REST (também disponível no Swagger, com a API rodando)
 - [`docs/banco/dicionario-de-dados.md`](docs/banco/dicionario-de-dados.md): dicionário de dados do banco
-- [`docs/diagramas/der-cadeira-livre.png`](docs/diagramas/der-cadeira-livre.png): diagrama entidade-relacionamento
+- [`docs/diagramas/der-agenda-do-corte.png`](docs/diagramas/der-agenda-do-corte.png): diagrama entidade-relacionamento
 - [`docs/adr/`](docs/adr/): registros de decisões de arquitetura (ADRs)
 - [`backend/README.md`](backend/README.md): estrutura do backend e fluxo de uma requisição
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): guia de contribuição, com fluxo de branches e padrão de commits

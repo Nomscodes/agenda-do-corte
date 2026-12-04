@@ -66,7 +66,7 @@ describe('login', () => {
       await waitFor(() => expect(window.location.pathname).toBe(destino), espera)
       v.unmount()
     }
-    expect(JSON.parse(window.localStorage.getItem('cl:staff')).usuario).toMatchObject({ nome: 'Rafael Lima', papel: 'FUNCIONARIO' })
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Rafael Lima', papel: 'FUNCIONARIO' })
   })
   it('funcionario cai na propria agenda e nao abre o painel', async () => {
     const user = userEvent.setup()
@@ -104,7 +104,7 @@ describe('login', () => {
     expect(within(atuacao).getByRole('radio', { name: 'Profissional autônomo' })).toBeChecked() // padrao
     expect(within(atuacao).getByRole('radio', { name: 'Salão com equipe' })).not.toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
-    expect(await screen.findByText('Informe nome e sobrenome.')).toBeInTheDocument()
+    expect(await screen.findByText('Informe seu nome.')).toBeInTheDocument()
     expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
   })
   /** Preenche o cadastro do dono; a atuacao fica no padrao (autonomo) a nao ser que o teste troque. */
@@ -123,7 +123,7 @@ describe('login', () => {
     await preencherCadastro(user, 'naoki@teste.com')
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
     await waitFor(() => expect(window.location.pathname).toBe('/painel'), espera)
-    expect(JSON.parse(window.localStorage.getItem('cl:staff')).usuario).toMatchObject({ nome: 'Gabriel Naoki', papel: 'DONO' })
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Gabriel Naoki', papel: 'DONO' })
     // autonomo (padrao): o dono ja aparece como profissional que atende
     expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais).toEqual([
       expect.objectContaining({ nome: 'Gabriel Naoki', ehAdmin: true, atende: true }),
@@ -163,7 +163,7 @@ describe('login', () => {
     await user.type(screen.getByLabelText(/código de convite/), 'juli23')
     await user.click(screen.getByRole('button', { name: 'Criar meu acesso' }))
     await waitFor(() => expect(window.location.pathname).toBe('/agenda'), espera)
-    expect(JSON.parse(window.localStorage.getItem('cl:staff')).usuario).toMatchObject({ nome: 'Juliana Matos', papel: 'FUNCIONARIO' })
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Juliana Matos', papel: 'FUNCIONARIO' })
     // o codigo nao vale de novo
     expect(getDb().profissionais.find((p) => p.id === 'p2').convite).toBeUndefined()
   })
@@ -206,19 +206,19 @@ describe('login', () => {
   })
   it('sair do painel encerra a sessao e volta ao login', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify(await api.post('/auth/login', { email: 'admin', senha: 'admin' })))
+    window.localStorage.setItem('adc:staff', JSON.stringify(await api.post('/auth/login', { email: 'admin', senha: 'admin' })))
     abrir('/painel')
     await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(window.location.pathname).toBe('/login'), espera)
-    expect(window.localStorage.getItem('cl:staff')).toBeNull()
+    expect(window.localStorage.getItem('adc:staff')).toBeNull()
   })
 })
 
 describe('area do cliente', () => {
   it('meus dados: salva, avisa e-mail repetido, troca a senha e exclui com senha errada e depois certa', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/meus-dados')
     const nome = await screen.findByLabelText(/^nome/, {}, espera)
     await user.clear(nome)
@@ -243,7 +243,7 @@ describe('area do cliente', () => {
     await user.type(within(dialogo).getByLabelText('Sua senha'), 'nova12345')
     await user.click(within(dialogo).getByRole('button', { name: 'Excluir conta' }))
     expect(await screen.findByRole('heading', { name: 'Área do cliente' }, espera)).toBeInTheDocument()
-    expect(window.localStorage.getItem('cl:cliente')).toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
   it('senha errada e certa, depois lista saloes', async () => {
     const user = userEvent.setup()
@@ -264,21 +264,21 @@ describe('area do cliente', () => {
   })
   it('logado, a area do cliente mostra quem esta entrando e deixa sair para trocar de conta', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/acesso')
     const dialogo = await screen.findByRole('dialog', {}, espera)
     expect(dialogo).toHaveTextContent('Você já está entrando como Gabriel Naoki')
     await user.click(within(dialogo).getByRole('button', { name: 'Sair' }))
     expect(await screen.findByLabelText('e-mail', {}, espera)).toBeInTheDocument()
-    expect(window.localStorage.getItem('cl:cliente')).toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
   it('logado, continuar leva para a pagina de origem', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/acesso')
     await user.click(await screen.findByRole('button', { name: 'Continuar' }, espera))
     expect(await screen.findByRole('heading', { name: 'Encontre seu salão' }, espera)).toBeInTheDocument()
-    expect(window.localStorage.getItem('cl:cliente')).not.toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).not.toBeNull()
   })
   it('dono que tenta entrar pela area do cliente e avisado', async () => {
     const user = userEvent.setup()
@@ -304,7 +304,7 @@ describe('area do cliente', () => {
     await user.click(screen.getByLabelText(/li e aceito os termos/))
     await user.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByRole('heading', { name: 'Encontre seu salão' }, espera)).toBeInTheDocument()
-    expect(JSON.parse(window.localStorage.getItem('cl:cliente')).usuario).toMatchObject({ nome: 'Ana Souza', papel: 'CLIENTE' })
+    expect(JSON.parse(window.localStorage.getItem('adc:cliente')).usuario).toMatchObject({ nome: 'Ana Souza', papel: 'CLIENTE' })
   })
 })
 
@@ -367,7 +367,7 @@ describe('agendamento completo', () => {
 
 describe('painel do responsavel', () => {
   const entrarAdmin = async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
   }
   it('mostra o seletor com 14 cores e troca a previa', async () => {
     const user = userEvent.setup()
@@ -492,7 +492,7 @@ describe('painel do responsavel', () => {
 })
 
 describe('tela do funcionario', () => {
-  const entrarFunc = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+  const entrarFunc = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
   it('mostra perfil, indicadores e a lista de agendamentos com abas', async () => {
     const user = userEvent.setup()
     entrarFunc()
@@ -521,7 +521,7 @@ describe('tela do funcionario', () => {
 describe('agenda do funcionario', () => {
   it('abre detalhe de agendamento e permite alertar', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/agenda')
     await screen.findByRole('heading', { name: /Minha agenda/, level: 1 }, espera)
     // procura um dia com agendamento: os de teste ficam 2 e 3 dias uteis a frente
@@ -552,7 +552,7 @@ describe('agenda do funcionario', () => {
     const ag = getDb().agendamentos.find((a) => a.id === 'a1')
     ag.status = 'PENDENTE'
     save()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/agenda')
     const cal = await screen.findByRole('group', { name: 'Escolha o dia' }, espera)
     // o pedido pode cair no mês seguinte
@@ -578,7 +578,7 @@ describe('agenda do funcionario', () => {
 describe('historico do cliente', () => {
   it('lista, oculta cancelados e abre avaliacao com tesouras', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/meus-agendamentos')
     expect(await screen.findByRole('heading', { name: 'Meus agendamentos' }, espera)).toBeInTheDocument()
     expect(await screen.findByText('Combo Corte + Barba', {}, espera)).toBeInTheDocument()
@@ -598,17 +598,17 @@ describe('historico do cliente', () => {
 describe('sair da area do cliente', () => {
   it('encerra a sessao e volta para a area do cliente', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/meus-agendamentos')
     await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
     expect(await screen.findByRole('heading', { name: 'Área do cliente' }, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/acesso')
-    expect(window.localStorage.getItem('cl:cliente')).toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
 })
 
 describe('sair pelas paginas do cliente', () => {
-  const logado = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+  const logado = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
   it('na busca, sair encerra a sessao e leva para a area do cliente', async () => {
     const user = userEvent.setup()
     logado()
@@ -616,13 +616,13 @@ describe('sair pelas paginas do cliente', () => {
     await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
     expect(await screen.findByText(/entre para agendar/, {}, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/acesso')
-    expect(window.localStorage.getItem('cl:cliente')).toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
   it('sessao salva que nao vale mais no servidor nao mostra o modal e volta ao formulario', async () => {
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.expirado.0', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.expirado.0', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/acesso')
     expect(await screen.findByLabelText('e-mail', {}, espera)).toBeInTheDocument()
-    await waitFor(() => expect(window.localStorage.getItem('cl:cliente')).toBeNull(), espera)
+    await waitFor(() => expect(window.localStorage.getItem('adc:cliente')).toBeNull(), espera)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
   it('na pagina do salao, sair troca Meus Agendamentos por Entrar', async () => {
@@ -631,13 +631,13 @@ describe('sair pelas paginas do cliente', () => {
     abrir('/barbearia-do-rafael')
     await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
     expect(await screen.findByRole('link', { name: 'Entrar' }, espera)).toBeInTheDocument()
-    expect(window.localStorage.getItem('cl:cliente')).toBeNull()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
 })
 
 describe('configuracoes: campo de antecedencia', () => {
   it('e compacto e explica a unidade ao lado', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/painel/configuracoes')
     const campo = await screen.findByLabelText('antecedência mínima para o cliente cancelar', {}, espera)
     expect(campo).toHaveClass('input-xs')
@@ -646,7 +646,7 @@ describe('configuracoes: campo de antecedencia', () => {
   })
   it('o administrador escolhe a duracao do descanso dos profissionais', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/painel/configuracoes')
     const duracao = await screen.findByLabelText('duração do descanso dos profissionais', {}, espera)
     expect(duracao).toHaveValue('60') // padrão: 1 hora, como antes
@@ -657,7 +657,7 @@ describe('configuracoes: campo de antecedencia', () => {
     expect(getDb().saloes.find((s) => s.id === 's1').descansoMinutos).toBe(30)
   })
   it('so oferece o cargo de administrador para quem tem conta de acesso', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     // ninguem alem do Rafael criou o login ainda: a lista fica vazia e a tela explica o motivo
     const view = abrir('/painel/configuracoes')
     const lista = await screen.findByLabelText('transferir cargo de administrador para', {}, espera)
@@ -679,7 +679,7 @@ describe('configuracoes: campo de antecedencia', () => {
 
 describe('capa do portal', () => {
   it('a imagem de capa aparece no topo do portal', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     const { api } = await import('../lib/http')
     const portal = await api.get('/painel/portal', { as: 'staff' })
     await api.put('/painel/portal', { ...portal, capa: 'data:image/png;base64,AAAA' }, { as: 'staff' })
@@ -702,7 +702,7 @@ describe('capa do portal', () => {
     expect(hero).not.toHaveClass('com-capa')
   })
   it('o painel oferece o envio da capa', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/painel')
     expect(await screen.findByText(/imagem de capa do portal/, {}, espera)).toBeInTheDocument()
     expect(screen.getByText('Clique para enviar a imagem de capa')).toBeInTheDocument()
@@ -729,7 +729,7 @@ describe('saiba mais em grade', () => {
 })
 
 describe('notificacoes abrem em modal', () => {
-  const entrarComo = (tipo) => window.localStorage.setItem('cl:staff', JSON.stringify(tipo === 'adm'
+  const entrarComo = (tipo) => window.localStorage.setItem('adc:staff', JSON.stringify(tipo === 'adm'
     ? { token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }
     : { token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
@@ -782,7 +782,7 @@ describe('notificacoes abrem em modal', () => {
 })
 
 describe('calendario e horarios do administrador', () => {
-  const entrar = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+  const entrar = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
   it('a pagina de agendamentos tem a aba de calendario e horarios', async () => {
     const user = userEvent.setup()
@@ -841,7 +841,7 @@ describe('calendario e horarios do administrador', () => {
 describe('atalho somente teste na agenda do funcionario', () => {
   it('aparece identificado como teste e liga a permissao que o admin controla', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/agenda')
     expect(await screen.findByText('somente teste', {}, espera)).toBeInTheDocument()
     expect(screen.getByText(/No sistema final esta opção não existe nesta tela/)).toBeInTheDocument()
@@ -854,7 +854,7 @@ describe('atalho somente teste na agenda do funcionario', () => {
 })
 
 describe('administrador que nao atende clientes', () => {
-  const entrar = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+  const entrar = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
   it('o responsavel pode se tirar da lista de quem atende, e isso aparece na equipe e nos horarios', async () => {
     const user = userEvent.setup()
@@ -893,7 +893,7 @@ describe('administrador que nao atende clientes', () => {
 describe('sino recebe os eventos do sistema', () => {
   it('um novo agendamento do cliente aparece como notificacao e abre em modal', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     const { api } = await import('../lib/http')
     const { addDaysISO, todayISO, weekdayOf } = await import('../lib/dates')
     let data = addDaysISO(todayISO(), 12)
@@ -910,7 +910,7 @@ describe('sino recebe os eventos do sistema', () => {
 })
 
 describe('sino do cliente', () => {
-  const entrarComoCliente = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+  const entrarComoCliente = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
 
   it('na busca o sino fica na barra superior; o convite para avaliar leva a avaliacao', async () => {
     const user = userEvent.setup()

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Cadeira Livre API
+  title: Agenda do Corte API
   version: 0.10.0
   description: |
     Contrato entre o front e o backend Spring Boot, conferido com as rotas do backend.
@@ -200,7 +200,7 @@ paths:
   /saloes/{slug}/agendamentos:
     post:
       summary: Cria agendamento (cliente nao precisa estar autenticado)
-      description: 'O pedido nasce PENDENTE (RF15) e nao bloqueia o horario: a conferencia de conflito (RF21) acontece na aprovacao do dono. 409 se o horario ja tem um agendamento aprovado. Se houver token de cliente, o agendamento fica ligado a ele. Recusa (422) profissional com atende=false. Gera notificacao para o dono.'
+      description: 'O pedido nasce PENDENTE (RF15) e nao bloqueia o horario: a conferencia de conflito (RF21) acontece na aprovacao do dono. 409 se o horario ja tem um agendamento aprovado. Se houver token de cliente, o agendamento fica ligado a ele, e 409 se ele ja tem outro horario PENDENTE ou APROVADO (em qualquer salao) que se sobrepoe a este. Recusa (422) profissional com atende=false. Gera notificacao para o dono.'
       requestBody:
         content:
           application/json:

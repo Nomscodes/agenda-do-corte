@@ -14,7 +14,7 @@ export default function ConfirmarAgendamentoModal({ resumo, horasCancelamento, o
 
   const confirmar = async () => {
     const e = {}
-    if (nome.trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome.'
+    if (!nome.trim()) e.nome = 'Informe seu nome.'
     if (digits(whats).length < 10) e.whats = 'Informe o WhatsApp com DDD.'
     setErros(e)
     if (Object.keys(e).length) return

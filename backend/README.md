@@ -1,4 +1,4 @@
-# Backend: Cadeira Livre API
+# Backend: Agenda do Corte API
 
 API REST em Java 21 + Spring Boot, organizada **por funcionalidade**; dentro de cada pacote as camadas são
 `Controller → Service → Repository → Entity`, com DTOs (`records`) na borda.
@@ -6,7 +6,7 @@ API REST em Java 21 + Spring Boot, organizada **por funcionalidade**; dentro de 
 ## Estrutura
 
 ```
-src/main/java/br/com/cadeiralivre/api/
+src/main/java/br/com/agendadocorte/api/
 ├── config/         SecurityConfig, CorsConfig, OpenApiConfig, ClockConfig
 ├── security/       JwtService, JwtAuthenticationFilter
 ├── tenant/         TenantContext (barbearia da requisição, lida do JWT)

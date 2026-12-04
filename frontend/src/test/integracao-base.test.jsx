@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('chamadas ao backend real', () => {
   it('rota do painel envia o token do dono no cabecalho Authorization', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'token-do-gabriel' }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'token-do-gabriel' }))
     const fetchFalso = vi.fn(async () => resposta(200, []))
     const api = await apiReal(fetchFalso)
 
@@ -87,10 +87,10 @@ describe('chamadas ao backend real', () => {
     const api = await apiReal(vi.fn(async () => resposta(401, { message: 'Faça login para continuar.', problemas: [] })))
     const avisos = []
     const ouvir = (e) => avisos.push(e.detail.as)
-    window.addEventListener('cl:unauthorized', ouvir)
+    window.addEventListener('adc:unauthorized', ouvir)
 
     const erro = await api.get('/cliente/agendamentos', { as: 'cliente' }).catch((e) => e)
-    window.removeEventListener('cl:unauthorized', ouvir)
+    window.removeEventListener('adc:unauthorized', ouvir)
 
     expect(erro.status).toBe(401)
     expect(avisos).toEqual(['cliente'])
@@ -146,7 +146,7 @@ describe('meus agendamentos com os status do backend', () => {
   })
 
   it('mostra pendente, recusado e concluido, com cancelar e avaliar nos lugares certos', async () => {
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'token-do-gabriel', usuario: { nome: 'Gabriel Naoki' } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'token-do-gabriel', usuario: { nome: 'Gabriel Naoki' } }))
     const salao = { nome: 'Barbearia Naoki', slug: 'barbearia-naoki', temaId: 'verde-escuro', whatsapp: '62999990000' }
     const base = { profissionais: 'Naoki', valor: 40, avaliado: false, salao, cancelamentoHoras: 4 }
     const fetchFalso = vi.fn(async () => resposta(200, [
@@ -177,7 +177,7 @@ describe('meus agendamentos com os status do backend', () => {
 
 describe('sino do cliente com os avisos do salao', () => {
   it('mostra a etiqueta curta dos avisos do salao, e nao o nome tecnico do tipo', async () => {
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'token-do-gabriel', usuario: { nome: 'Gabriel Naoki' } }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'token-do-gabriel', usuario: { nome: 'Gabriel Naoki' } }))
     const agora = new Date().toISOString()
     const fetchFalso = vi.fn(async () => resposta(200, [
       { id: 'n1', tipo: 'HORARIO_CANCELADO_PELO_SALAO', titulo: 'Horário cancelado pelo profissional', texto: 'Seu horário de Corte em 30/11 às 09:00 na Barbearia Naoki foi cancelado pelo profissional.', agendamentoId: null, criadaEm: agora, lida: false },
@@ -201,7 +201,7 @@ describe('sino do cliente com os avisos do salao', () => {
 
 describe('agendamentos do painel com os status do backend', () => {
   it('o dono aprova um pedido pendente pelo detalhe e a lista recarrega', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'token-do-dono', usuario: { nome: 'Gabriel Naoki', papel: 'DONO' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'token-do-dono', usuario: { nome: 'Gabriel Naoki', papel: 'DONO' } }))
     const base = { whatsapp: '62988887777', profissionais: 'Naoki', profissionalIds: ['p1'], valor: 40, encaminhar: [] }
     const lista = [
       { ...base, id: 'a1', cliente: 'Gabriel Naoki', servicos: 'Corte', data: '2026-11-18', hora: '14:00', status: 'PENDENTE' },

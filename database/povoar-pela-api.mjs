@@ -165,14 +165,31 @@ async function salao(cfg) {
   return { token, ids, convites, servicos, combos, slug: portal.slug, email: cfg.dono.email }
 }
 
-/** Pede um horário: tenta a hora preferida; se não estiver livre, pega a primeira livre do dia. */
-async function agendar(s, clienteSessao, { item, quem, data, hora }) {
+/** Dia seguinte a uma data AAAA-MM-DD. */
+function diaSeguinte(data) {
+  const d = new Date(`${data}T00:00:00`)
+  d.setDate(d.getDate() + 1)
+  return iso(d)
+}
+
+/**
+ * Pede um horário: tenta a hora preferida; se não estiver livre, pega a primeira livre do dia.
+ * Se o profissional não atende nesse dia (ex.: salão de terça a sábado e a data caiu numa segunda),
+ * passa para o próximo dia com horário livre, em até 7 dias.
+ */
+async function agendar(s, clienteSessao, { item, quem, data: dataPreferida, hora }) {
   const ref = s.servicos[item] ? { servicoId: s.servicos[item].id } : { comboId: s.combos[item].id }
   const duracao = (s.servicos[item] || s.combos[item]).duracao
-  const livres = (await api('GET', `/saloes/${s.slug}/disponibilidade/horarios?data=${data}&profissionais=${s.ids[quem]}&duracao=${duracao}`))
-    .filter((h) => h.livre).map((h) => h.hora)
+  let data = dataPreferida
+  let livres = []
+  for (let tentativa = 0; tentativa < 7; tentativa++) {
+    livres = (await api('GET', `/saloes/${s.slug}/disponibilidade/horarios?data=${data}&profissionais=${s.ids[quem]}&duracao=${duracao}`))
+      .filter((h) => h.livre).map((h) => h.hora)
+    if (livres.length) break
+    data = diaSeguinte(data)
+  }
   const escolhida = livres.includes(hora) ? hora : livres[0]
-  if (!escolhida) throw new Error(`sem horário livre em ${data} para ${item}`)
+  if (!escolhida) throw new Error(`sem horário livre de ${dataPreferida} até ${data} para ${item}`)
   const r = await api('POST', `/saloes/${s.slug}/agendamentos`, {
     token: clienteSessao.token,
     corpo: {
@@ -207,9 +224,9 @@ async function cenarioDaEquipe(s, { ids, dias }) {
 
 // ---------- dados da demonstração ----------
 
-/** Clientes: o primeiro é a conta da apresentação. */
+/** Clientes: o primeiro é a conta da apresentação. Nome e sobrenome, como as telas de cadastro e de agendar pedem. */
 const CLIENTES = {
-  amanda: ['Amanda', 'cliente@teste.com', '(62) 98100-0001'],
+  amanda: ['Amanda Oliveira', 'cliente@teste.com', '(62) 98100-0001'],
   ana: ['Ana Souza', 'ana.souza@teste.com', '(62) 98100-0002'],
   bruno: ['Bruno Costa', 'bruno.costa@teste.com', '(62) 98100-0003'],
   carla: ['Carla Dias', 'carla.dias@teste.com', '(62) 98100-0004'],
@@ -280,7 +297,8 @@ const SALOES = [
     horarioProfissionais: { rafael: semana(SEG_SEX, '09:00', '18:00', ['09:00', '14:00']) },
     configuracoes: { atendimento: 'local', cancelamentoHoras: 4, funcionariosEditamHorario: true },
     agendamentos: [
-      { cliente: 'amanda', item: 'Corte + Barba', quem: 'rafael', dia: 0, hora: '10:00', status: 'aprovar' },
+      // 15:00: às 10:00 a Amanda já está na Lâmina Clássica (o cliente não pode ter dois horários juntos)
+      { cliente: 'amanda', item: 'Corte + Barba', quem: 'rafael', dia: 0, hora: '15:00', status: 'aprovar' },
       { cliente: 'ana', item: 'Corte masculino', quem: 'diego', dia: 0, hora: '14:00', status: 'aprovar' },
       { cliente: 'bruno', item: 'Pigmentação', quem: 'diego', dia: 1, hora: '10:00' },
       { cliente: 'carla', item: 'Sobrancelha', quem: 'lucas', dia: 1, hora: '15:00' },
@@ -331,7 +349,8 @@ const SALOES = [
     horarioProfissionais: { bruno: semana(SEG_SEX, '09:00', '18:00') },
     configuracoes: { atendimento: 'local', cancelamentoHoras: 2, funcionariosEditamHorario: false },
     agendamentos: [
-      { cliente: 'bruno', item: 'Corte masculino', quem: 'bruno', dia: 3, hora: '09:00' },
+      // 11:00: às 09:00 o Bruno já está na Sete Lâminas (o cliente não pode ter dois horários juntos)
+      { cliente: 'bruno', item: 'Corte masculino', quem: 'bruno', dia: 3, hora: '11:00' },
       { cliente: 'tiago', item: 'Barba', quem: 'bruno', dia: 4, hora: '10:00' },
     ],
   },
