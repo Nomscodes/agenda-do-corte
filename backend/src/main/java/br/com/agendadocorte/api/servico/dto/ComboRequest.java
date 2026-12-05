@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,6 +21,7 @@ public record ComboRequest(
         // valor final do pacote
         @NotNull(message = "informe o valor final do combo")
         @DecimalMin(value = "0.0", inclusive = false, message = "informe o valor final do combo")
+        @Digits(integer = 8, fraction = 2, message = "o valor pode ter até 8 dígitos inteiros e 2 casas decimais")
         BigDecimal preco,
 
         // profissionais que fazem o combo; vazio ou null = ninguém por enquanto
