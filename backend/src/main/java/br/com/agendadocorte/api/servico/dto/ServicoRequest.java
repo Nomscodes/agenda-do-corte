@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,9 +22,10 @@ public record ServicoRequest(
         // null = mantém a descrição atual (a tela do painel não tem esse campo); "" apaga
         @Size(max = 500) String descricao,
 
-        // pode ser 0 (serviço sem custo), como no front
+        // precisa ser maior que zero
         @NotNull(message = "informe um valor válido")
-        @DecimalMin(value = "0.0", message = "informe um valor válido")
+        @DecimalMin(value = "0.0", inclusive = false, message = "o valor precisa ser maior que zero")
+        @Digits(integer = 8, fraction = 2, message = "o valor pode ter até 8 dígitos inteiros e 2 casas decimais")
         BigDecimal preco,
 
         // tempo médio em minutos
@@ -34,4 +39,11 @@ public record ServicoRequest(
 
         // aparece em "Serviços em destaque" no portal (D12); null = mantém (o serviço novo nasce em destaque)
         Boolean destaque) {
+
+    // o tempo médio é de 5 em 5 minutos (regra da tela de serviços)
+    @AssertTrue(message = "o tempo médio precisa ser de 5 em 5 minutos")
+    @JsonIgnore
+    public boolean isDuracaoDe5em5() {
+        return duracao == null || duracao % 5 == 0;
+    }
 }
