@@ -45,7 +45,7 @@ export default function ConfirmarAgendamentoModal({ resumo, horasCancelamento, o
       <div className="box warn">Você pode cancelar este agendamento em até <b>{horasCancelamento} horas</b> antes do horário marcado (prazo definido pelo salão).</div>
 
       <div style={{ marginTop: 16 }}>
-        <Field label="seu nome" error={erros.nome} required><input type="text" autoComplete="name" value={nome} onChange={(e) => { setNome(e.target.value); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
+        <Field label="seu nome" error={erros.nome} required><input type="text" autoComplete="name" maxLength={120} value={nome} onChange={(e) => { setNome(e.target.value); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
         <Field label="seu WhatsApp" error={erros.whats} required><input type="tel" inputMode="tel" autoComplete="tel" placeholder="(62) 90000-0000" value={whats} onChange={(e) => { setWhats(maskPhone(e.target.value)); setErros((x) => ({ ...x, whats: undefined })) }} /></Field>
       </div>
       <label className="check-row"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> todas as informações estão corretas</label>

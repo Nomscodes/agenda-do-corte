@@ -9,6 +9,29 @@ export const parseMoney = (txt) => {
 
 export const digits = (txt) => String(txt || '').replace(/\D/g, '')
 
+/** CPF 000.000.000-00 ou CNPJ 00.000.000/0000-00, conforme o número de dígitos. */
+export const maskDocumento = (txt) => {
+  const d = digits(txt).slice(0, 14)
+  if (d.length <= 11) {
+    let s = d.slice(0, 3)
+    if (d.length > 3) s += '.' + d.slice(3, 6)
+    if (d.length > 6) s += '.' + d.slice(6, 9)
+    if (d.length > 9) s += '-' + d.slice(9, 11)
+    return s
+  }
+  let s = d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12)
+  if (d.length > 12) s += '-' + d.slice(12, 14)
+  return s
+}
+
+/** Valor em reais com centavos fixos: digitar 4500 mostra 45,00. Máximo de 8 dígitos inteiros e 2 decimais. */
+export const maskMoney = (txt) => {
+  const d = digits(txt).replace(/^0+(?=\d)/, '').slice(0, 10)
+  if (!d) return ''
+  const p = d.padStart(3, '0')
+  return `${p.slice(0, -2)},${p.slice(-2)}`
+}
+
 /** Mascara de telefone brasileiro: (62) 99999-0000 */
 export const maskPhone = (txt) => {
   const d = digits(txt).slice(0, 11)

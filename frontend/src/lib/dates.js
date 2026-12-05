@@ -7,7 +7,9 @@ export const pad = (n) => String(n).padStart(2, '0')
 /** month é zero-based (igual ao Date). */
 export const toISO = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`
 export const dateToISO = (d) => toISO(d.getFullYear(), d.getMonth(), d.getDate())
-export const todayISO = () => dateToISO(new Date())
+// "hoje" sempre no fuso de Brasília, mesmo que o aparelho esteja em outro fuso
+const formatoDeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+export const todayISO = () => formatoDeSP.format(new Date())
 export const parseISO = (iso) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)

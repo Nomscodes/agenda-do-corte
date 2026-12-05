@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/http'
+import { digits } from '../../lib/format'
 import { useDocumentTitle } from '../../lib/hooks'
 import { useToast } from '../../context/ToastContext'
 import AuthShell from '../../components/layout/AuthShell'
@@ -63,7 +64,7 @@ export default function RecuperarSenhaPage() {
         <form onSubmit={confirmarCodigo} noValidate>
           <p className="hint">Se {email} tiver cadastro, enviamos um código de recuperação para ele.</p>
           <Field label="código recebido">
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+            <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(digits(e.target.value).slice(0, 6))} />
           </Field>
           {erro && <div className="box warn" role="alert">{erro}</div>}
           <Button type="submit" block loading={busy} style={{ marginTop: 12 }}>Confirmar código</Button>

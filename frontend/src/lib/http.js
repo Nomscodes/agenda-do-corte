@@ -19,6 +19,15 @@ const tokenFor = (as) => {
  * `as`: 'staff' (responsavel/funcionario), 'cliente' (acesso temporario) ou omitido (publico).
  * `token`: um token especifico, no lugar do guardado para `as`.
  */
+// o backend manda 'campo: mensagem' em problemas. Mostramos só a mensagem, que já diz o que corrigir.
+const mensagemDoErro = (data) => {
+  const problemas = data?.problemas
+  if (Array.isArray(problemas) && problemas.length) {
+    return problemas.map((p) => p.replace(/^[^:]+:\s*/, '')).join('; ')
+  }
+  return data?.message || 'Algo deu errado. Tente novamente.'
+}
+
 async function perform(method, path, { body, query, as, token: tokenProprio } = {}) {
   // token: usado quando a sessao ainda nao foi guardada (ex.: encerrar a sessao de uma conta da tela errada)
   const token = tokenProprio || tokenFor(as)
@@ -41,7 +50,7 @@ async function perform(method, path, { body, query, as, token: tokenProprio } = 
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(res.status, data?.message || 'Algo deu errado. Tente novamente.', data)
+  if (!res.ok) throw new ApiError(res.status, mensagemDoErro(data), data)
   return data
 }
 

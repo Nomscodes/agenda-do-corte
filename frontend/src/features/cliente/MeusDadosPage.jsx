@@ -95,7 +95,7 @@ export default function MeusDadosPage() {
         <h2 id="dados-titulo">Dados pessoais</h2>
         <form onSubmit={salvarDados} noValidate>
           <Field label="nome" required error={edicao && erros.nome}>
-            <input type="text" autoComplete="name" value={form.nome} onChange={mudar('nome')} />
+            <input type="text" autoComplete="name" maxLength={120} value={form.nome} onChange={mudar('nome')} />
           </Field>
           <Field label="e-mail" required error={edicao && erros.email}>
             <input type="email" autoComplete="email" value={form.email} onChange={mudar('email')} />

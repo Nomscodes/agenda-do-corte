@@ -74,7 +74,7 @@ export default function PortalPage() {
           <ImagePicker value={f.logo} onChange={(v) => setF((s) => ({ ...s, logo: v }))} label="Clique para enviar a logo" max={400} alt="Logo atual do salão" removeLabel="Remover logo" />
         </div>
         <div>
-          <Field label="nome fantasia / razão social" required><input type="text" value={f.nome} onChange={set('nome')} /></Field>
+          <Field label="nome fantasia / razão social" required><input type="text" maxLength={120} value={f.nome} onChange={set('nome')} /></Field>
           <FieldGroup label="cor do portal (7 escuras e 7 pastéis)">
             <ThemePicker value={f.temaId} onChange={(id) => setF((s) => ({ ...s, temaId: id }))} nomeSalao={f.nome} logo={f.logo} naoSalvo={naoSalvo} />
           </FieldGroup>
@@ -98,12 +98,12 @@ export default function PortalPage() {
             <option value="unhas">unhas</option>
           </select>
         </Field>
-        <Field label="cidade" hint="Usada na busca de salões. Ex.: Goiânia, GO"><input type="text" value={f.cidade} onChange={set('cidade')} /></Field>
-        <Field label="endereço"><input type="text" autoComplete="street-address" value={f.endereco} onChange={set('endereco')} /></Field>
+        <Field label="cidade" hint="Usada na busca de salões. Ex.: Goiânia, GO"><input type="text" maxLength={120} value={f.cidade} onChange={set('cidade')} /></Field>
+        <Field label="endereço"><input type="text" autoComplete="street-address" maxLength={255} value={f.endereco} onChange={set('endereco')} /></Field>
         <Field label="horário de funcionamento" hint="Definido em Agendamentos, na aba Calendário e horários.">
           <input type="text" readOnly value={resumoHorarios(salao.horarios) || 'não definido'} aria-readonly="true" />
         </Field>
-        <Field label="link de redes sociais"><input type="text" placeholder="instagram.com/..." value={f.redes} onChange={set('redes')} /></Field>
+        <Field label="link de redes sociais"><input type="text" placeholder="instagram.com/..." maxLength={255} value={f.redes} onChange={set('redes')} /></Field>
         <FieldGroup label="administradores do salão" hint="Selecione um ou mais profissionais.">
           <div className="admins-list">
             {salao.profissionais.map((p) => (
