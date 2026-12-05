@@ -20,6 +20,7 @@ A versão **v0.10.0** está na branch **`homologacao`**, que funciona como o amb
 
 - Backend, frontend e banco de dados estão **integrados e funcionando**, rodando em ambiente local.
 - Esta versão foi promovida da `desenvolvimento` para a `homologacao` em 28/11/2026. Ela resolve as pendências levantadas pela equipe na revisão do projeto (documento V8) e foi validada com os testes automatizados (341 no backend e 131 no frontend), com o banco povoado de novo e com uma passada pelas telas do cliente, do dono e do funcionário.
+- Depois da v0.10.0, a área do cliente ganhou a página **Meus dados** (na `homologacao` desde 02/12/2026). Na `desenvolvimento`, o sistema foi **renomeado de Cadeira Livre para Agenda do Corte** (repositório, banco local, pacotes do backend e logo) e recebeu correções: textos das notificações, regra que impede o cliente de marcar dois horários ao mesmo tempo e ajustes de tela. Essas mudanças vão para a `homologacao` na próxima promoção.
 - **Próxima etapa:** deploy (Railway e Vercel). Na banca do Projeto Integrador, a versão final vai estar na `main` e no ar, como **v1.0.0**.
 
 | Versão | Branch | Situação |
@@ -68,10 +69,11 @@ O sistema não processa pagamentos e não emite nota fiscal. As notificações a
 
 ## Funcionalidades
 
-Implementadas até a versão v0.10.0:
+Implementadas até a versão v0.10.0 e nas correções que vieram depois dela:
 
 - Cadastro e autenticação de clientes, donos e funcionários, com login por JWT e logout com encerramento da sessão
 - Personalização do portal: logo, capa, galeria, cor primária, nome fantasia, sobre, redes sociais, validação e publicação
+- Portal do salão com o mapa do endereço, ou o aviso de atendimento apenas a domicílio
 - Busca de salões por cidade, categoria, serviço e nome
 - Catálogo de serviços com descrição, preço, duração e destaque, e combos de serviços
 - Equipe de profissionais, com horário próprio e acesso do funcionário por código de convite
@@ -79,7 +81,9 @@ Implementadas até a versão v0.10.0:
 - Solicitação de agendamento com um ou mais serviços e um profissional para cada um, com estado `PENDENTE`
 - Painel do dono para aprovar, recusar e concluir solicitações, com os pedidos do mesmo horário respondidos por ordem de chegada
 - Regra de conflito: um horário só pode ter um agendamento aprovado por vez (com trava no banco)
+- O cliente não consegue marcar dois horários ao mesmo tempo, nem em salões diferentes: se ele já tem um pedido pendente ou aprovado no mesmo momento, o novo pedido é recusado (409)
 - Área do cliente: histórico, cancelamento no prazo definido pelo salão e avaliação do atendimento
+- Página Meus dados: o cliente corrige nome, e-mail e telefone, troca a senha e exclui a conta
 - Notificações dentro do sistema para dono, cliente e funcionário, com lembretes automáticos
 - Aviso ao cliente quando o salão fecha o dia, dá folga, desativa um profissional ou apaga os dados (horário cancelado pelo profissional)
 - Agenda do funcionário: atendimentos do dia, calendário do mês, descansos com duração configurável e alertas para o dono
@@ -110,7 +114,7 @@ Os requisitos completos (RF01 a RF29 e RNF01 a RNF10) estão no Documento de Pro
 | Autenticação | JWT, com sessão salva no banco (logout) |
 | Segurança dos dados | AES-GCM para e-mail e telefone e BCrypt para senhas |
 | Documentação da API | Swagger (OpenAPI) |
-| Testes | JUnit 5, Mockito e JaCoCo (backend); Vitest e Testing Library (frontend) |
+| Testes | JUnit 5, Mockito, AssertJ, Testcontainers e JaCoCo (backend); Vitest e Testing Library (frontend) |
 | Containers | Docker e Docker Compose |
 | Versionamento | Git e GitHub |
 | Hospedagem (produção) | Railway (backend e banco) e Vercel (frontend) |
@@ -165,6 +169,7 @@ No ambiente local, o perfil `dev` já traz valores de desenvolvimento, então o 
    ```bash
    docker compose up -d
    ```
+   > **Quem já rodava o projeto com o nome antigo (Cadeira Livre):** o banco local passou a ser o `agenda_do_corte` (usuário `agendadocorte`), no container `agenda-do-corte-db`. Se o container antigo `cadeira-livre-db` ainda estiver ligado, ele ocupa a porta 5433 e o novo não sobe: pare o antigo antes, com `docker stop cadeira-livre-db`. O volume do banco leva o nome da pasta do projeto, então use o repositório numa pasta `agenda-do-corte`. Assim o banco novo começa vazio (rode o povoamento do passo 5) e os dados antigos ficam guardados no volume do Cadeira Livre, sem ser apagados. Se a pasta ainda se chamar `cadeira-livre`, o Docker reaproveita o volume antigo, com o banco e o usuário de nomes antigos, e a API não conecta.
 3. Executar o backend (API na porta **8080**):
    ```bash
    cd backend
@@ -222,7 +227,7 @@ Criadas pelo script `database/povoar-pela-api.mjs`. Todas usam a senha `12345678
 | Funcionário (Barbearia Lâmina Clássica) | `func@teste.com` | `/login` |
 | Dono (Barbearia Sete Lâminas, com equipe) | `gabriel.naoki@teste.com` | `/login` |
 | Dona (Studio Juliana Matos, autônoma) | `juliana.matos@teste.com` | `/login` |
-| Cliente | `cliente@teste.com` | `/acesso` ("Sou cliente, quero agendar um horário") |
+| Cliente (Amanda Oliveira) | `cliente@teste.com` | `/acesso` ("Sou cliente, quero agendar um horário") |
 
 As demais contas (donos e clientes de outros salões) aparecem na saída do script.
 
@@ -230,19 +235,23 @@ As demais contas (donos e clientes de outros salões) aparecem na saída do scri
 
 | Parte | Comando | Resultado atual |
 |---|---|---|
-| Backend | `cd backend` e `mvnw test` | 341 testes: 340 passam e 1 está desativado |
-| Frontend | `cd frontend` e `npm test` | 131 testes passando |
+| Backend | `cd backend` e `mvnw test` | 349 testes: 348 passam e 1 está desativado |
+| Frontend | `cd frontend` e `npm test` | 136 testes passando |
 | Build do frontend | `cd frontend` e `npm run build` | sem erros |
+
+Resultados da última execução completa, em 04/12/2026, na branch `desenvolvimento` (já com a renomeação para Agenda do Corte).
 
 Os testes do frontend usam dados simulados dentro dos próprios testes e não precisam do backend.
 
-A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (28/11/2026), o backend tem **92%** de cobertura de instruções e **85%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`).
+A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (04/12/2026), o backend tem **93%** de cobertura de instruções e **86%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`). Na medição anterior (28/11/2026, v0.10.0), eram 92% e 85%.
 
 > O JaCoCo não gera o relatório em pastas com acento no caminho. Nesse caso, use uma letra de unidade temporária, por exemplo `subst X: "C:\caminho\do\agenda-do-corte"`, e rode os testes a partir de `X:`.
 
 ### Como instalar e rodar os testes
 
-É preciso ter o **JDK 21** e o **Node.js 20.19+**. O **Docker Desktop** só é necessário para o teste de integração. Não precisa deixar a API, o frontend ou o banco local rodando.
+É preciso ter o **JDK 21** e o **Node.js 20.19+**. O **Docker Desktop** só é necessário para os testes de integração. Não precisa deixar a API, o frontend ou o banco local rodando.
+
+> Se a API estiver rodando pelo `mvnw spring-boot:run`, pare-a antes de rodar `mvnw clean test`: o `clean` apaga a pasta `backend/target`, que a API em execução está usando.
 
 **Backend** (o Maven Wrapper baixa as dependências na primeira execução):
 
@@ -254,6 +263,12 @@ mvnw clean test
 
 # só os testes unitários do agendamento do cliente
 mvnw clean test "-Dtest=ClienteAgendamentoServiceTest"
+
+# só os testes unitários do pedido de agendamento e do painel (inclui o horário sobreposto do cliente)
+mvnw clean test "-Dtest=AgendamentoServiceTest"
+
+# só os testes unitários da página Meus dados do cliente
+mvnw clean test "-Dtest=ContaClienteServiceTest"
 
 # só os três casos unitários da N2 (U-01, U-02 e U-03)
 mvnw clean test "-Dtest=ClienteAgendamentoServiceTest#cancelarPendenteMudaParaCancelado+faltandoMenosDe1HoraNaoDaPraCancelar+faltandoExatamente1HoraAindaDaPraCancelar"
@@ -273,12 +288,33 @@ mvnw clean test "-Dtest=AuthServiceTest"
 
 No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em `backend/src/test/java`, separados por funcionalidade (`auth`, `agendamento`, `barbearia`, `horario`, `notificacao` e outras).
 
+| Pasta em `backend/src/test/java/br/com/agendadocorte/api` | O que testa | Testes |
+|---|---|---|
+| `agendamento` | Pedido de agendamento, aprovação, recusa e conclusão, fila por ordem de chegada (D7), conflito de horário do profissional e do cliente, disponibilidade, cancelamento pelo cliente e dados cifrados | 62 |
+| `barbearia` | Portal white-label, busca de salões, transferência do administrador, troca de senha do dono, apagar dados e encerrar conta | 48 |
+| `notificacao` | Sino do dono, do cliente e da equipe, e lembretes automáticos | 46 |
+| `horario` | Horário de funcionamento, folgas e bloqueios de datas, com os avisos ao cliente | 31 |
+| `auth` | Cadastro, login, logout, conta do funcionário pelo convite e recuperação de senha | 30 |
+| `servico` | Serviços e combos | 25 |
+| `common` | Criptografia (AES-GCM), respostas de erro da API e slugs dos salões | 23 |
+| `security` | Token JWT, filtro de autenticação, sessões e formato das respostas de erro | 21 |
+| `agenda` | Agenda do funcionário: atendimentos, calendário do mês, descansos e alertas para o dono | 17 |
+| `profissional` | Equipe e horário próprio do profissional | 14 |
+| `usuario` | Página Meus dados do cliente: corrigir os dados, trocar a senha e excluir a conta | 14 |
+| `avaliacao` | Avaliação do atendimento | 13 |
+| `integracao` | Testes de integração com a API e o PostgreSQL reais (Testcontainers) | 3 |
+| `auditoria` | Registro da auditoria | 1 |
+| raiz (`AgendaDoCorteApiApplicationTests`) | Subida da aplicação inteira (desativado) | 1 |
+| **Total** | | **349** |
+
 | Execução | Resultado esperado |
 |---|---|
-| Todos os testes, com Docker | `Tests run: 341, Failures: 0, Errors: 0, Skipped: 1` |
-| Todos os testes, sem Docker | `Tests run: 341, Failures: 0, Errors: 0, Skipped: 4` |
+| Todos os testes, com Docker | `Tests run: 349, Failures: 0, Errors: 0, Skipped: 1` |
+| Todos os testes, sem Docker | `Tests run: 349, Failures: 0, Errors: 0, Skipped: 4` |
 | Casos U-01, U-02 e U-03 | `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários do agendamento do cliente | `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` |
+| Unitários do pedido de agendamento e do painel | `Tests run: 30, Failures: 0, Errors: 0, Skipped: 0` |
+| Unitários da página Meus dados | `Tests run: 14, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, sem Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 1` |
 | Integração da transferência do administrador, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
@@ -286,7 +322,7 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 
 Todas as execuções terminam com `BUILD SUCCESS`. O teste desativado da suíte é o `AgendaDoCorteApiApplicationTests`. Sem Docker, os 4 pulados são esse teste e os três testes de integração (o C-01, o da transferência do administrador e o do agendamento).
 
-O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados. O do agendamento cria um salão, o cliente pede um horário, o dono aprova e o teste confere os avisos no sino do dono e do cliente, o histórico e as avaliações do portal.
+O C-01 cria o próprio PostgreSQL 16 em um container temporário, aplica as migrations e testa cadastro, login, consulta da conta e a proteção dos dados no banco. Ele não usa o banco local da porta 5433, e o container é removido no fim. Sem Docker, o teste é pulado e o build continua passando. O teste da transferência do administrador funciona do mesmo jeito: cria o dono, o funcionário pelo código de convite, transfere o cargo e confere no banco que os papéis foram trocados. O do agendamento cria um salão, o cliente pede um horário, o dono aprova e o teste confere os avisos no sino do dono e do cliente, o histórico e as avaliações do portal. Ele também confere que o mesmo cliente não consegue pedir um segundo horário no mesmo momento (409), que cada aviso do sino mostra o serviço uma vez só e que, depois de cancelar, o cliente consegue pedir aquele horário de novo.
 
 **Casos da avaliação N2 (Teste de Software):**
 
@@ -315,13 +351,22 @@ npm run build
 
 | Arquivo em `frontend/src/test` | O que testa | Testes |
 |---|---|---|
-| `api.test.js` | Regras da API simulada: autenticação, agendamento, horários, painel e notificações | 50 |
-| `flows.test.jsx` | Fluxos de tela: login, agendamento, painel, área do cliente e funcionário | 62 |
+| `api.test.js` | Regras da API simulada: autenticação, agendamento, horários, painel, notificações e conta do cliente | 54 |
+| `flows.test.jsx` | Fluxos de tela: login, agendamento, painel, área do cliente (com a página Meus dados) e funcionário | 63 |
 | `integracao-base.test.jsx` | Contrato com o backend: chamadas, formatos e status dos agendamentos | 14 |
 | `tema.test.jsx` | Tema do salão pelo temaId do backend e por uma cor livre | 5 |
-| **Total** | | **131** |
+| **Total** | | **136** |
 
-Resultado esperado: `Test Files 4 passed (4)`, `Tests 131 passed (131)` e o build sem erros.
+Resultado esperado: `Test Files 4 passed (4)`, `Tests 136 passed (136)` e o build sem erros.
+
+### Teste com o sistema rodando
+
+Além dos testes automatizados, dá para conferir o fluxo principal pelo navegador, com a API, o frontend e o banco povoado rodando (veja [Instalação e execução](#instalação-e-execução)). Um roteiro rápido com as contas de demonstração:
+
+1. Como cliente (`cliente@teste.com`), peça um horário na Barbearia Lâmina Clássica e confira que ele aparece como pendente no histórico.
+2. Tente pedir outro horário no mesmo dia e hora, em qualquer salão: o sistema recusa e diz qual horário já está marcado.
+3. Como dono da Barbearia Lâmina Clássica (`admin@teste.com`), aprove o pedido no painel e confira o aviso no sino do cliente.
+4. Como cliente, cancele dentro do prazo do salão e confira o aviso no sino do dono.
 
 ## Estrutura do repositório
 
@@ -371,10 +416,10 @@ Detalhes completos em [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 | Integrante | Papel no projeto | GitHub |
 |---|---|---|
-| Cassiano Nunes de Abreu | Gerente do projeto e desenvolvedor | [@Nomscodes](https://github.com/Nomscodes) |
-| Caio Nunes de Abreu | UX/UI Designer | [@Caio4breu](https://github.com/Caio4breu) |
-| Gabriel Naoki Uto Turigoe | Desenvolvedor Backend | [@GabrielNaokiUT](https://github.com/GabrielNaokiUT) |
-| Wyllian Mariano Nogueira | Desenvolvedor Frontend | [@wyllianmn](https://github.com/wyllianmn) |
+| Cassiano Nunes de Abreu | Gerente do projeto, documentações e deploy | [@Nomscodes](https://github.com/Nomscodes) |
+| Caio Nunes de Abreu | Desenvolvedor Frontend e UI/UX | [@Caio4breu](https://github.com/Caio4breu) |
+| Gabriel Naoki Uto Turigoe | Desenvolvedor Backend, banco de dados, testes e integração | [@GabrielNaokiUT](https://github.com/GabrielNaokiUT) |
+| Wyllian Mariano Nogueira | Suporte e README | [@wyllianmn](https://github.com/wyllianmn) |
 
 Projeto orientado pelo Coordenador Alisson Rodrigues, da Faculdade SENAI FATESG.
 
