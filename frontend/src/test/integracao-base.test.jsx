@@ -79,7 +79,7 @@ describe('chamadas ao backend real', () => {
     const erro = await api.post('/painel/servicos', {}, { as: 'staff' }).catch((e) => e)
 
     expect(erro.status).toBe(422)
-    expect(erro.message).toBe('Dados inválidos.')
+    expect(erro.message).toBe('não deve estar em branco')
     expect(erro.details.problemas).toEqual(['nome: não deve estar em branco'])
   })
 
