@@ -11,7 +11,7 @@
  *   line                     bordas
  *
  * O tema vale no portal publico, no painel do dono e na agenda da equipe (D6), aplicado pelo ThemeScope.
- * As telas da plataforma (login, busca, area do cliente) mantem a identidade Cadeira Livre.
+ * As telas da plataforma (login, busca, area do cliente) mantem a identidade Agenda do Corte.
  */
 
 const dark = (id, nome, primary, hover, soft, line, accent) => ({

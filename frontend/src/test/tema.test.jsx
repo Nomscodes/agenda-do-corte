@@ -34,7 +34,7 @@ describe('tema pela cor do backend', () => {
     expect(estilo('--c-primary')).toBe('')
   })
 
-  it('ThemeScope sem temaId mantem a identidade Cadeira Livre', () => {
+  it('ThemeScope sem temaId mantem a identidade Agenda do Corte', () => {
     render(<ThemeScope><p>plataforma</p></ThemeScope>)
     expect(estilo('--c-primary')).toBe('')
   })

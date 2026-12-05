@@ -1,6 +1,6 @@
 # Histórico de alterações
 
-Todas as alterações relevantes do Cadeira Livre são registradas neste arquivo.
+Todas as alterações relevantes da Agenda do Corte são registradas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [Semantic Versioning](https://semver.org/lang/pt-BR/) (MAJOR.MINOR.PATCH).
 
@@ -109,7 +109,7 @@ Backend, frontend e banco de dados integrados e rodando em ambiente local.
 - Envio de e-mail e WhatsApp (fora do escopo da V7)
 - Armazenamento das fotos enviadas na avaliação
 
-[Não lançado]: https://github.com/Nomscodes/cadeira-livre/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/Nomscodes/cadeira-livre/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/Nomscodes/cadeira-livre/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/Nomscodes/cadeira-livre/releases/tag/v0.8.0
+[Não lançado]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/Nomscodes/agenda-do-corte/releases/tag/v0.8.0

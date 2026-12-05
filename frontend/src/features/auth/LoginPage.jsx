@@ -122,7 +122,7 @@ function CadastroForm({ onLogin }) {
 
   const validar = () => {
     const e = {}
-    if (v.nome.trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome.'
+    if (!v.nome.trim()) e.nome = 'Informe seu nome.'
     if (!v.razaoSocial.trim()) e.razaoSocial = 'Informe a razão social ou o nome da barbearia.'
     if (![11, 14].includes(digits(v.documento).length)) e.documento = 'Informe um CPF (11 números) ou CNPJ (14 números).'
     if (!isEmail(v.email)) e.email = 'Informe um e-mail válido.'

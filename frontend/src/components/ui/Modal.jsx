@@ -56,7 +56,7 @@ export function Modal({ title, onClose, children, narrow }) {
  * Com `requirePassword`, tambem informa a senha: ela vai para onConfirm(senha) e, se der erro
  * (ex.: senha incorreta), a mensagem aparece no proprio dialogo.
  */
-export function ConfirmDialog({ title, message, confirmLabel = 'Confirmar', danger, requireText, requirePassword, onConfirm, onClose }) {
+export function ConfirmDialog({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger, requireText, requirePassword, onConfirm, onClose }) {
   const [typed, setTyped] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -88,7 +88,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Confirmar', dang
         {erro && <div className="box warn" role="alert" style={{ margin: 0 }}>{erro}</div>}
       </div>
       <div className="modal-actions">
-        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button variant="ghost" onClick={onClose}>{cancelLabel}</Button>
         <Button variant={danger ? 'danger-outline' : undefined} disabled={!ok} loading={busy} onClick={run}>{confirmLabel}</Button>
       </div>
     </Modal>

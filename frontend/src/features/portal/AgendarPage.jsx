@@ -246,7 +246,7 @@ export default function AgendarPage() {
         <Modal title="Agendamento enviado" onClose={() => { setEnviado(null); setS(VAZIO) }}>
           <p className="hint" style={{ marginTop: -6 }}>Endereço do estabelecimento</p>
           <p><b>{enviado.salao.endereco || salao.nome}</b></p>
-          <div className="box ok">Em breve você receberá uma mensagem de confirmação pelo WhatsApp.</div>
+          <div className="box ok">Pedido enviado! O salão vai analisar e a confirmação aparece no sino de notificações e em Meus agendamentos.</div>
           <div className="modal-actions">
             {enviado.salao.whatsapp && <a className="btn ghost" href={`https://wa.me/55${enviado.salao.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">Fale conosco</a>}
             <Button onClick={() => navigate('/meus-agendamentos')}>Ver meus agendamentos</Button>

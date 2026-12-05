@@ -156,7 +156,7 @@ export default function HorariosPanel({ agendamentos }) {
           />
           {(excecoes.data || []).length > 0 && (
             <ul className="hint" style={{ paddingLeft: 18 }}>
-              {excecoes.data.map((e) => <li key={e.data}>{formatDateBR(e.data).slice(0, 5)} de {MESES[mes.month]}: {e.motivo}</li>)}
+              {excecoes.data.map((e) => <li key={e.data}>{formatDateBR(e.data).slice(0, 5)}: {e.motivo}</li>)}
             </ul>
           )}
         </section>

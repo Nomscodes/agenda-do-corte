@@ -108,7 +108,7 @@ function Lista({ data, onAlterado }) {
           </table>
         </div>
       )}
-      <p className="hint" style={{ marginTop: 18 }}>O Cadeira Livre não é responsável por transações financeiras entre cliente e salão. O sistema não processa pagamentos.</p>
+      <p className="hint" style={{ marginTop: 18 }}>A Agenda do Corte não é responsável por transações financeiras entre cliente e salão. O sistema não processa pagamentos.</p>
       {aberto && <Detalhe a={aberto} onClose={() => setAberto(null)} onAlterado={onAlterado} />}
     </div>
   )

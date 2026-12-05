@@ -8,10 +8,10 @@
 		<version>4.1.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>br.com.cadeiralivre</groupId>
-	<artifactId>cadeira-livre-api</artifactId>
+	<groupId>br.com.agendadocorte</groupId>
+	<artifactId>agenda-do-corte-api</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Cadeira Livre</name>
+	<name>Agenda do Corte</name>
 	<description>API da plataforma SaaS de agendamento para barbearias</description>
 	<url/>
 	<licenses>
@@ -154,7 +154,7 @@
 						<configuration>
 							<!-- a classe main só sobe o Spring, não tem regra para testar -->
 							<excludes>
-								<exclude>br/com/cadeiralivre/api/CadeiraLivreApiApplication.class</exclude>
+								<exclude>br/com/agendadocorte/api/AgendaDoCorteApiApplication.class</exclude>
 							</excludes>
 						</configuration>
 					</execution>

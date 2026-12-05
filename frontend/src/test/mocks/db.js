@@ -1,7 +1,7 @@
 import { store } from '../../lib/storage'
 import { addDaysISO, todayISO, weekdayOf } from '../../lib/dates'
 
-const KEY = 'cl:mockdb:v3' // v3: contas de cliente com e-mail e senha (igual ao backend)
+const KEY = 'adc:mockdb:v3' // v3: contas de cliente com e-mail e senha (igual ao backend)
 
 /** Proximo dia util (seg-sex) a partir de `n` dias de hoje, para o seed sempre cair em dia de trabalho. */
 function diaUtil(n) {

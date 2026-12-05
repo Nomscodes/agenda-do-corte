@@ -6,12 +6,12 @@ import { addDaysISO, todayISO, weekdayOf, monthKey } from '../lib/dates'
 /** Login do dono da barbearia de exemplo (mesmo formato de sessao do backend). */
 const staff = async (email = 'admin', senha = 'admin') => {
   const s = await api.post('/auth/login', { email, senha })
-  window.localStorage.setItem('cl:staff', JSON.stringify(s))
+  window.localStorage.setItem('adc:staff', JSON.stringify(s))
   return s
 }
 /** Sessao do funcionario de exemplo (a mesma que o login func/func devolve). */
-const funcionario = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1' } }))
-const cliente = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+const funcionario = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1' } }))
+const cliente = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
 
 /** horario de agora + minutos, no formato que o mock guarda (data local e HH:mm) */
 const emMinutos = (min) => {

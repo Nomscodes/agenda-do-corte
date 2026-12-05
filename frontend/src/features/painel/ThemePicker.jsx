@@ -27,7 +27,7 @@ export default function ThemePicker({ value, onChange, nomeSalao, logo, naoSalvo
     <div>
       <Group titulo="Escuras" grupo="escuras" value={value} onChange={onChange} />
       <Group titulo="Pastéis" grupo="pasteis" value={value} onChange={onChange} />
-      <p className="hint" style={{ margin: '12px 0 8px' }}>Cor escolhida: <b>{tema.nome}</b>. Vale para o portal, o painel e a agenda da equipe. Login e telas da plataforma mantêm a marca Cadeira Livre.</p>
+      <p className="hint" style={{ margin: '12px 0 8px' }}>Cor escolhida: <b>{tema.nome}</b>. Vale para o portal, o painel e a agenda da equipe. Login e telas da plataforma mantêm a marca Agenda do Corte.</p>
       {naoSalvo && <div className="box info" role="status" style={{ marginTop: 0, marginBottom: 12 }}>Prévia: a tela já está na nova cor, mas ela só é guardada ao clicar em <b>Salvar alterações</b>. Se sair sem salvar, a cor anterior volta.</div>}
       <div className="theme-preview" style={tema.tokens} aria-label="Prévia do portal">
         <div className="tp-head">

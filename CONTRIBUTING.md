@@ -1,6 +1,6 @@
 ﻿# Guia de contribuição
 
-Obrigado por contribuir com o Cadeira Livre. Este guia define como o trabalho é organizado, como as branches são criadas, como os commits são escritos e como as alterações chegam à versão entregue. Seguir estas regras mantém o histórico legível e permite rastrear cada mudança até a sua origem.
+Obrigado por contribuir com a Agenda do Corte. Este guia define como o trabalho é organizado, como as branches são criadas, como os commits são escritos e como as alterações chegam à versão entregue. Seguir estas regras mantém o histórico legível e permite rastrear cada mudança até a sua origem.
 
 ---
 

@@ -76,7 +76,7 @@ export default function HistoricoPage() {
 
       {cancelar && (
         <ConfirmDialog
-          title="Cancelar agendamento?" danger confirmLabel="Cancelar agendamento"
+          title="Cancelar agendamento?" danger confirmLabel="Cancelar agendamento" cancelLabel="Manter agendamento"
           message={`${cancelar.servicos} em ${cancelar.salao.nome}, ${formatDateTimeBR(cancelar.data, cancelar.hora)}. O horário voltará a ficar livre para outros clientes.`}
           onClose={() => setCancelar(null)} onConfirm={confirmarCancelamento}
         />

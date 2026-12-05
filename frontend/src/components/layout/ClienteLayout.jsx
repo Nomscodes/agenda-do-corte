@@ -49,7 +49,7 @@ export default function ClienteLayout() {
           <header className="topbar-admin">
             <div className="topbar-brand">
               <button type="button" className="menu-btn admin" onClick={() => setMenuAberto(true)} aria-label="Abrir menu"><Menu size={22} aria-hidden="true" /></button>
-              <span>Cadeira Livre</span>
+              <span>Agenda do Corte</span>
             </div>
             <div className="topbar-right">
               <ClienteNotificationBell />
