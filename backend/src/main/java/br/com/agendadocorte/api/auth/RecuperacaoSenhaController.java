@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +24,12 @@ public class RecuperacaoSenhaController {
     public record EmailRequest(@NotBlank(message = "Informe o e-mail cadastrado.") String email) {
     }
 
-    public record CodigoRequest(@NotBlank String email, @NotBlank(message = "Informe o código recebido.") String codigo) {
+    public record CodigoRequest(@NotBlank String email, @NotBlank(message = "Informe o código recebido.") @Pattern(regexp = "\\d{6}", message = "o código tem 6 números") String codigo) {
     }
 
     public record RedefinirRequest(
             @NotBlank String email,
-            @NotBlank(message = "Informe o código recebido.") String codigo,
+            @NotBlank(message = "Informe o código recebido.") @Pattern(regexp = "\\d{6}", message = "o código tem 6 números") String codigo,
             @NotBlank @Size(min = 8, max = 72, message = "A senha precisa ter ao menos 8 caracteres.") String novaSenha) {
     }
 

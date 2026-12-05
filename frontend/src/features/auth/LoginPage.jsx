@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '../../lib/hooks'
-import { digits, isEmail } from '../../lib/format'
+import { digits, isEmail, maskDocumento } from '../../lib/format'
 import { homeDoPapel, useAuth } from '../../context/AuthContext'
 import AuthShell from '../../components/layout/AuthShell'
 import Button from '../../components/ui/Button'
@@ -153,9 +153,9 @@ function CadastroForm({ onLogin }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <Field label="nome completo" error={erros.nome} required><input type="text" autoComplete="name" value={v.nome} onChange={set('nome')} /></Field>
-      <Field label="razão social" error={erros.razaoSocial} required><input type="text" autoComplete="organization" value={v.razaoSocial} onChange={set('razaoSocial')} /></Field>
-      <Field label="CNPJ ou CPF" error={erros.documento} required><input type="text" inputMode="numeric" value={v.documento} onChange={set('documento')} /></Field>
+      <Field label="nome completo" error={erros.nome} required><input type="text" autoComplete="name" maxLength={120} value={v.nome} onChange={set('nome')} /></Field>
+      <Field label="razão social" error={erros.razaoSocial} required><input type="text" autoComplete="organization" maxLength={160} value={v.razaoSocial} onChange={set('razaoSocial')} /></Field>
+      <Field label="CNPJ ou CPF" error={erros.documento} required><input type="text" inputMode="numeric" value={v.documento} onChange={(e) => { setV((s) => ({ ...s, documento: maskDocumento(e.target.value) })); setErros((s) => ({ ...s, documento: undefined })) }} /></Field>
       <Field label="e-mail" error={erros.email} required><input type="text" inputMode="email" autoComplete="email" value={v.email} onChange={set('email')} /></Field>
       <FieldGroup label="como você atua">
         <div className="radio-row">

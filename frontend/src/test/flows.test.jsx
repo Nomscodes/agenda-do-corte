@@ -426,7 +426,7 @@ describe('painel do responsavel', () => {
     const d = await screen.findByRole('dialog')
     await user.type(within(d).getByLabelText(/nome do serviço/), 'Hidratação')
     await user.type(within(d).getByLabelText(/valor \(R\$\)/), '55,50')
-    await user.type(within(d).getByLabelText(/tempo médio/), '45')
+    await user.selectOptions(within(d).getByLabelText(/tempo médio/), '45')
     await user.click(within(d).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Hidratação', {}, espera)).toBeInTheDocument()
     expect(screen.getByText(/R\$ 55,50/)).toBeInTheDocument()
