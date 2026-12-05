@@ -47,8 +47,8 @@ function ProfissionalModal({ prof, servicos, onClose, onSaved, onDelete }) {
 
   return (
     <Modal title={novo ? 'Cadastro de profissional' : 'Editar profissional'} onClose={onClose}>
-      <Field label="nome completo" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
-      <Field label="nome social (exibido aos clientes)"><input type="text" value={f.nomeSocial} onChange={(e) => setF({ ...f, nomeSocial: e.target.value })} /></Field>
+      <Field label="nome completo" error={erros.nome} required><input type="text" maxLength={120} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+      <Field label="nome social (exibido aos clientes)"><input type="text" maxLength={60} value={f.nomeSocial} onChange={(e) => setF({ ...f, nomeSocial: e.target.value })} /></Field>
       <Field label="WhatsApp do profissional" error={erros.whatsapp}><input type="tel" inputMode="tel" value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: maskPhone(e.target.value) })} /></Field>
       <label className="check-row"><input type="checkbox" checked={f.atende} onChange={(e) => setF({ ...f, atende: e.target.checked })} /> atende clientes (aparece no portal, nos agendamentos e nos horários)</label>
       {prof?.ehAdmin && <div className="field-hint" style={{ marginBottom: 14 }}>Você é o administrador. Se você só gerencia o salão e não atende clientes, desmarque: seu nome sai do portal e da agenda de horários, e você continua administrando.</div>}

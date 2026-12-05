@@ -23,7 +23,8 @@ function DiaModal({ titulo, data, atual, qtdAgendamentos, rotuloSalvar, onClose,
   return (
     <Modal title={titulo} onClose={onClose}>
       <p className="hint" style={{ marginTop: -8 }}>{formatDateBR(data)}</p>
-      <Field label="motivo"><textarea rows={3} placeholder="ex: feriado municipal, consulta médica" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
+      <Field label="motivo"><textarea rows={3} maxLength={160} placeholder="ex: feriado municipal, consulta médica" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
+      <p className="hint" style={{ marginTop: -8 }}>{motivo.length}/160 caracteres</p>
       {qtdAgendamentos > 0 && (
         <div className="box warn" role="status" style={{ marginTop: 0 }}>
           Já existe{qtdAgendamentos > 1 ? 'm' : ''} <b>{qtdAgendamentos}</b> agendamento{qtdAgendamentos > 1 ? 's' : ''} confirmado{qtdAgendamentos > 1 ? 's' : ''} neste dia. Eles não são cancelados automaticamente: avise os clientes.
