@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Agenda do Corte API
-  version: 0.10.0
+  version: 1.0.0
   description: |
     Contrato entre o front e o backend Spring Boot, conferido com as rotas do backend.
     O Swagger do backend (/api/swagger-ui/index.html) mostra os mesmos caminhos com os formatos gerados do codigo;
