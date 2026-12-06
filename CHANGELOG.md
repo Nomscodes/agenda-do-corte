@@ -6,6 +6,36 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-12-06
+
+Primeira versão levada da `homologacao` para a `main`, para a banca do Projeto Integrador. O sistema foi renomeado de Cadeira Livre para Agenda do Corte e está publicado no Railway (frontend, API e PostgreSQL), em https://homolog.agendadocorte.com.br.
+
+### Adicionado
+- Página Meus dados na área do cliente: corrigir nome, e-mail e telefone (`PUT /cliente/conta`), trocar a senha e excluir a conta, com menu lateral (#129, #131)
+- Portal do salão com o mapa do endereço, ou o aviso de atendimento apenas a domicílio (#131)
+- O cliente não consegue marcar dois horários ao mesmo tempo, em qualquer salão: o segundo pedido recebe 409 (#136)
+- Máscaras de CPF, CNPJ e valor em reais nos formulários (#144)
+- Validações de entrada no frontend e no backend: preço maior que zero com até 2 casas decimais, tempo médio de 5 em 5 minutos, código de recuperação de 6 números e campos de texto no tamanho do banco (#144), com testes e contrato da API (#147)
+- Publicação no Railway (frontend, API e PostgreSQL), com o domínio agendadocorte.com.br
+
+### Alterado
+- Nome do sistema de Cadeira Livre para Agenda do Corte: repositório, pacotes do backend, banco local, documentação e logo (#138)
+- Textos das notificações do cliente falam "o salão" e não põem artigo antes do nome do salão (#135)
+- Cadastro e agendamento aceitam um nome só (#138)
+- As mensagens de erro mostram o motivo exato enviado pelo backend (#144)
+- O preço do serviço precisa ser maior que zero (antes aceitava zero) (#144)
+- Povoamento: logo, capa e galeria dos salões, datas para salões de terça a sábado, sem horários sobrepostos de clientes e com a conta de demonstração "Amanda Oliveira" (#131, #132, #136, #137, #138)
+- README atualizado com a renomeação, os testes e a equipe (#143)
+- A história antiga da `main` foi registrada na `desenvolvimento`, para a promoção para a `main` não ter conflito (#148)
+
+### Corrigido
+- Nome do serviço repetido nas notificações do sino ("Corte + Barba + Corte + Barba") (#134)
+- O nome `meus-dados` fica reservado, para nenhum salão ocupar a página do cliente (#130)
+- Confirmação de agendamento e cancelamento do cliente (#139)
+- Textos e limpeza de erros nos formulários do painel (#139)
+- Data de hoje calculada no fuso de Brasília (#144)
+- Horário exibido e mensagem da avaliação (#131)
+
 ## [0.10.0] - 2026-11-28
 
 Versão promovida para a branch `homologacao` antes do deploy: resolve as pendências levantadas pela equipe na revisão do projeto (documento V8) e tira o modo simulado do frontend.
@@ -109,7 +139,8 @@ Backend, frontend e banco de dados integrados e rodando em ambiente local.
 - Envio de e-mail e WhatsApp (fora do escopo da V7)
 - Armazenamento das fotos enviadas na avaliação
 
-[Não lançado]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.10.0...HEAD
+[Não lançado]: https://github.com/Nomscodes/agenda-do-corte/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Nomscodes/agenda-do-corte/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Nomscodes/agenda-do-corte/releases/tag/v0.8.0
