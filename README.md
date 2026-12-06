@@ -7,6 +7,8 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.0-blue)
 ![Status](https://img.shields.io/badge/status-publicado-brightgreen)
+[![Site](https://img.shields.io/badge/site-www.agendadocorte.com.br-6B1D24)](https://www.agendadocorte.com.br)
+[![Homologação](https://img.shields.io/badge/homologa%C3%A7%C3%A3o-homolog.agendadocorte.com.br-C9A46A)](https://homolog.agendadocorte.com.br)
 
 Plataforma SaaS multi-tenant de agendamento online **white-label** para barbearias e salões. Cada estabelecimento tem seu próprio portal de marcação de horários, personalizado com logo, cor primária e nome fantasia, para que o cliente final veja a marca do salão ao agendar.
 
@@ -14,11 +16,22 @@ Projeto desenvolvido como Projeto Integrador do curso de Análise e Desenvolvime
 
 ---
 
+## Acesse o sistema
+
+| | Endereço |
+|---|---|
+| **Site principal** | **[www.agendadocorte.com.br](https://www.agendadocorte.com.br)** |
+| **Homologação** (usado na apresentação) | **[homolog.agendadocorte.com.br](https://homolog.agendadocorte.com.br)** |
+
+> **Para testar no homolog:** as contas de demonstração do sistema publicado estão no Documento de Projeto (V10), seção 9, em "Contas de demonstração" ([`docs/requisitos/documento-de-projeto-de-software-v10.pdf`](docs/requisitos/documento-de-projeto-de-software-v10.pdf)).
+
+---
+
 ## Situação atual: versão 1.0.0 publicada
 
 A versão **v1.0.0** está na branch **`main`** e é a versão final do Projeto Integrador. Antes de chegar à `main`, ela passou pela branch **`homologacao`**, que funciona como o ambiente de **QA, testes finais e homologação** do projeto.
 
-- Backend, frontend e banco de dados estão **integrados e publicados no Railway**, em **https://homolog.agendadocorte.com.br** (publicado a partir da `homologacao`). O endereço principal, **www.agendadocorte.com.br**, entra no ar em 07/12/2026.
+- Backend, frontend e banco de dados estão **integrados e publicados no Railway**, em **https://homolog.agendadocorte.com.br** (publicado a partir da `homologacao`). O endereço principal, **https://www.agendadocorte.com.br**, entrou no ar em 06/12/2026.
 - A v0.10.0 foi promovida da `desenvolvimento` para a `homologacao` em 28/11/2026. Ela resolveu as pendências levantadas pela equipe na revisão do projeto (documento V8) e foi validada com os testes automatizados (341 no backend e 131 no frontend), com o banco povoado de novo e com uma passada pelas telas do cliente, do dono e do funcionário.
 - Depois da v0.10.0, a área do cliente ganhou a página **Meus dados**, o sistema foi **renomeado de Cadeira Livre para Agenda do Corte** (repositório, banco local, pacotes do backend e logo) e recebeu correções: textos das notificações, regra que impede o cliente de marcar dois horários ao mesmo tempo, validações nos campos de entrada e ajustes de tela. Com isso, a v1.0.0 foi validada com 364 testes no backend e 136 no frontend.
 - **Na banca do Projeto Integrador**, a versão apresentada é a **v1.0.0**, na `main` e no ar.
@@ -36,6 +49,7 @@ O que mudou em cada versão está no [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Sumário
 
+- [Acesse o sistema](#acesse-o-sistema)
 - [Situação atual: versão 1.0.0 publicada](#situação-atual-versão-100-publicada)
 - [Sobre o projeto](#sobre-o-projeto)
 - [Funcionalidades](#funcionalidades)
@@ -219,9 +233,11 @@ Endereços úteis:
 | API | http://localhost:8080/api |
 | Swagger | http://localhost:8080/api/swagger-ui/index.html |
 | Sistema publicado (homologação) | https://homolog.agendadocorte.com.br |
-| Sistema publicado (endereço principal, a partir de 07/12/2026) | https://www.agendadocorte.com.br |
+| Sistema publicado (endereço principal) | https://www.agendadocorte.com.br |
 
 ## Contas de demonstração
+
+### No ambiente local
 
 Criadas pelo script `database/povoar-pela-api.mjs`. Todas usam a senha `12345678` (só para demonstração).
 
@@ -234,6 +250,10 @@ Criadas pelo script `database/povoar-pela-api.mjs`. Todas usam a senha `12345678
 | Cliente (Amanda Oliveira) | `cliente@teste.com` | `/acesso` ("Sou cliente, quero agendar um horário") |
 
 As demais contas (donos e clientes de outros salões) aparecem na saída do script.
+
+### No sistema publicado
+
+As contas do sistema publicado (https://homolog.agendadocorte.com.br) não ficam neste README. Elas estão no Documento de Projeto (V10), seção 9, em "Contas de demonstração" ([`docs/requisitos/documento-de-projeto-de-software-v10.pdf`](docs/requisitos/documento-de-projeto-de-software-v10.pdf)).
 
 ## Testes
 
@@ -383,7 +403,7 @@ agenda-do-corte/
 ├── backend/        # API REST em Java e Spring Boot (pacotes por funcionalidade)
 ├── frontend/       # Aplicação React com Vite (inclui a API simulada usada nos testes)
 ├── database/       # Script que povoa o banco com dados de demonstração pela API
-├── docs/           # Contrato da API, banco de dados, diagramas e decisões de arquitetura
+├── docs/           # Contrato da API, banco de dados, diagramas, decisões de arquitetura, documento do projeto e relatórios técnicos
 ├── .github/        # Templates de issue e pull request e CODEOWNERS
 ├── docker-compose.yml  # Banco PostgreSQL para desenvolvimento local
 ├── .env.example    # Modelo de variáveis de ambiente, sem valores reais
@@ -399,6 +419,14 @@ As migrations do banco (V1 a V23) ficam em `backend/src/main/resources/db/migrat
 - [`docs/banco/dicionario-de-dados.md`](docs/banco/dicionario-de-dados.md): dicionário de dados do banco
 - [`docs/diagramas/der-agenda-do-corte.png`](docs/diagramas/der-agenda-do-corte.png): diagrama entidade-relacionamento
 - [`docs/adr/`](docs/adr/): registros de decisões de arquitetura (ADRs)
+- [`docs/requisitos/documento-de-projeto-de-software-v10.pdf`](docs/requisitos/documento-de-projeto-de-software-v10.pdf): Documento de Projeto de Software (V10), com requisitos, TAP, EAP, diagrama de classes, interface e as contas de demonstração do sistema publicado
+- [`docs/arquitetura/relatorio-tecnico-sistemas-distribuidos.pdf`](docs/arquitetura/relatorio-tecnico-sistemas-distribuidos.pdf): relatório técnico de Desenvolvimento de Sistemas Distribuídos (arquitetura, integrações, provisionamento e observabilidade)
+- [`docs/arquitetura/relatorio-tecnico-sistemas-para-web.pdf`](docs/arquitetura/relatorio-tecnico-sistemas-para-web.pdf): relatório técnico de Desenvolvimento de Sistemas para Web (front-end, API REST, segurança e publicação)
+- [`docs/banco/relatorio-tecnico-banco-de-dados.pdf`](docs/banco/relatorio-tecnico-banco-de-dados.pdf): relatório técnico de Gerenciamento de Banco de Dados (plataforma, multi-tenant, modelagem, backup e segurança)
+- [`docs/interface/relatorio-tecnico-interface-homem-computador.pdf`](docs/interface/relatorio-tecnico-interface-homem-computador.pdf): relatório técnico de Interface Homem Computador (personas, tarefas, protótipos, heurísticas de Nielsen e acessibilidade)
+- [`docs/testes/relatorio-tecnico-teste-de-software.pdf`](docs/testes/relatorio-tecnico-teste-de-software.pdf): relatório técnico de Teste de Software (roteiro STLC, casos de teste e cobertura)
+- [`docs/change-requests/cr-001-renomeacao-e-analise-do-ccb.pdf`](docs/change-requests/cr-001-renomeacao-e-analise-do-ccb.pdf): Change Request CR-001 (renomeação para Agenda do Corte) e análise do CCB
+- [`docs/auditoria/relatorio-tecnico-manutencao-e-configuracao.pdf`](docs/auditoria/relatorio-tecnico-manutencao-e-configuracao.pdf): relatório técnico de Manutenção e Configuração de Software (change requests, CCB, itens de configuração, auditoria e regressão)
 - [`backend/README.md`](backend/README.md): estrutura do backend e fluxo de uma requisição
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): guia de contribuição, com fluxo de branches e padrão de commits
 - [`CHANGELOG.md`](CHANGELOG.md): histórico de versões
