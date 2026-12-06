@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App'
-import { resetMock } from '../mocks/db'
+import { getDb, resetMock, save } from './mocks/db'
+import { api } from '../lib/http'
 
 const abrir = (url) => {
   window.history.pushState({}, '', url)
@@ -44,26 +45,40 @@ describe('tema do salao', () => {
 })
 
 describe('login', () => {
-  it('administrador entra e ve o painel; funcionario cai na agenda', async () => {
+  it('dono entra e ve o painel', async () => {
     const user = userEvent.setup()
-    const v = abrir('/login')
+    abrir('/login')
     expect(await screen.findByLabelText('e-mail')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Administrador')).not.toBeInTheDocument() // o cargo e reconhecido pelo login
-    expect(screen.queryByLabelText('Funcionário')).not.toBeInTheDocument()
-    await user.type(screen.getByLabelText('e-mail'), 'admin')
+    await user.type(screen.getByLabelText('e-mail'), 'admin@teste.com')
     await user.type(screen.getByLabelText('senha'), 'admin')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Meu portal' }, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/painel')
-    v.unmount()
-    window.localStorage.clear()
-
+  })
+  it('a mesma tela leva o dono ao painel e o funcionario a agenda', async () => {
+    const user = userEvent.setup()
+    for (const [login, destino] of [['admin', '/painel'], ['func', '/agenda']]) {
+      window.localStorage.clear()
+      const v = abrir('/login')
+      await user.type(await screen.findByLabelText('e-mail'), login)
+      await user.type(screen.getByLabelText('senha'), login)
+      await user.click(screen.getByRole('button', { name: 'Entrar' }))
+      await waitFor(() => expect(window.location.pathname).toBe(destino), espera)
+      v.unmount()
+    }
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Rafael Lima', papel: 'FUNCIONARIO' })
+  })
+  it('funcionario cai na propria agenda e nao abre o painel', async () => {
+    const user = userEvent.setup()
     abrir('/login')
-    await user.type(await screen.findByLabelText('e-mail'), 'func')
+    await user.type(await screen.findByLabelText('e-mail'), 'func@teste.com')
     await user.type(screen.getByLabelText('senha'), 'func')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: /Minha agenda/, level: 1 }, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/agenda')
+    window.history.pushState({}, '', '/painel')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await waitFor(() => expect(window.location.pathname).toBe('/agenda'), espera)
   })
   it('mostra erro com senha errada', async () => {
     const user = userEvent.setup()
@@ -73,37 +88,223 @@ describe('login', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent(/incorretos/)
   })
+  it('cliente que tenta entrar pelo painel e avisado para usar a area do cliente', async () => {
+    const user = userEvent.setup()
+    abrir('/login')
+    await user.type(await screen.findByLabelText('e-mail'), 'cliente@teste.com')
+    await user.type(screen.getByLabelText('senha'), '12345678')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent(/Esta conta é de cliente/)
+    expect(window.location.pathname).toBe('/login')
+  })
   it('cadastro valida campos antes de enviar', async () => {
     const user = userEvent.setup()
     abrir('/login?aba=cadastro')
-    await user.click(await screen.findByRole('button', { name: 'Criar conta' }))
-    expect(await screen.findByText('Informe nome e sobrenome.')).toBeInTheDocument()
+    const atuacao = await screen.findByRole('group', { name: 'como você atua' })
+    expect(within(atuacao).getByRole('radio', { name: 'Profissional autônomo' })).toBeChecked() // padrao
+    expect(within(atuacao).getByRole('radio', { name: 'Salão com equipe' })).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByText('Informe seu nome.')).toBeInTheDocument()
     expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
+  })
+  /** Preenche o cadastro do dono; a atuacao fica no padrao (autonomo) a nao ser que o teste troque. */
+  async function preencherCadastro(user, email) {
+    await user.type(await screen.findByLabelText(/nome completo/), 'Gabriel Naoki')
+    await user.type(screen.getByLabelText(/razão social/), 'Barbearia Naoki')
+    await user.type(screen.getByLabelText(/CNPJ ou CPF/), '12345678901')
+    await user.type(screen.getByLabelText(/^e-mail/), email)
+    await user.type(screen.getByLabelText(/^senha/), '12345678')
+    await user.type(screen.getByLabelText(/confirmação de senha/), '12345678')
+    await user.click(screen.getByLabelText(/li e aceito os termos/))
+  }
+  it('cadastro do dono cria a barbearia e abre o painel', async () => {
+    const user = userEvent.setup()
+    abrir('/login?aba=cadastro')
+    await preencherCadastro(user, 'naoki@teste.com')
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/painel'), espera)
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Gabriel Naoki', papel: 'DONO' })
+    // autonomo (padrao): o dono ja aparece como profissional que atende
+    expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais).toEqual([
+      expect.objectContaining({ nome: 'Gabriel Naoki', ehAdmin: true, atende: true }),
+    ])
+  })
+  it('cadastro como salao com equipe: o dono so gerencia e nao atende', async () => {
+    const user = userEvent.setup()
+    abrir('/login?aba=cadastro')
+    await preencherCadastro(user, 'naoki.equipe@teste.com')
+    await user.click(screen.getByRole('radio', { name: 'Salão com equipe' }))
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/painel'), espera)
+    expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais).toEqual([
+      expect.objectContaining({ nome: 'Gabriel Naoki', ehAdmin: true, atende: false }),
+    ])
+  })
+  it('funcionario cria o acesso com o codigo de convite e cai na propria agenda', async () => {
+    const user = userEvent.setup()
+    // o responsavel cadastrou a Juliana e recebeu este codigo
+    getDb().profissionais.find((p) => p.id === 'p2').convite = 'JULI23'
+    save()
+    abrir('/login')
+    await user.click(await screen.findByRole('button', { name: 'Sou funcionário, tenho um código de convite' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meu acesso' }))
+    expect(await screen.findByText('Informe o código que o responsável do salão passou.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/código de convite/), 'ERRADO')
+    await user.type(screen.getByLabelText(/^e-mail/), 'juliana@teste.com')
+    await user.type(screen.getByLabelText(/^senha/), '12345678')
+    await user.type(screen.getByLabelText(/confirmação de senha/), '12345678')
+    await user.click(screen.getByLabelText(/li e aceito os termos/))
+    await user.click(screen.getByRole('button', { name: 'Criar meu acesso' }))
+    expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent('Código de convite inválido ou já usado.')
+
+    // o codigo pode ser digitado em minusculas
+    await user.clear(screen.getByLabelText(/código de convite/))
+    await user.type(screen.getByLabelText(/código de convite/), 'juli23')
+    await user.click(screen.getByRole('button', { name: 'Criar meu acesso' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/agenda'), espera)
+    expect(JSON.parse(window.localStorage.getItem('adc:staff')).usuario).toMatchObject({ nome: 'Juliana Matos', papel: 'FUNCIONARIO' })
+    // o codigo nao vale de novo
+    expect(getDb().profissionais.find((p) => p.id === 'p2').convite).toBeUndefined()
+  })
+  it('recupera a senha em 3 passos: e-mail, codigo e nova senha', async () => {
+    const user = userEvent.setup()
+    abrir('/login')
+    await user.click(await screen.findByRole('link', { name: 'esqueci minha senha' }))
+    expect(await screen.findByRole('heading', { name: 'Recuperar senha' })).toBeInTheDocument()
+
+    // e-mail que nao existe recebe a mesma resposta: a tela nao revela quem tem cadastro
+    await user.type(screen.getByLabelText('e-mail cadastrado'), 'ninguem@teste.com')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText('Se ninguem@teste.com tiver cadastro, enviamos um código de recuperação para ele.', {}, espera)).toBeInTheDocument()
+    expect(screen.queryByText(/não está cadastrado/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'recomeçar com outro e-mail' }))
+
+    // a cliente de teste recebe o codigo e troca a senha
+    await user.clear(screen.getByLabelText('e-mail cadastrado'))
+    await user.type(screen.getByLabelText('e-mail cadastrado'), 'cliente@teste.com')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.type(await screen.findByLabelText('código recebido', {}, espera), '000000')
+    await user.click(screen.getByRole('button', { name: 'Confirmar código' }))
+    expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent('Código incorreto')
+    await user.clear(screen.getByLabelText('código recebido'))
+    await user.type(screen.getByLabelText('código recebido'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Confirmar código' }))
+    await user.type(await screen.findByLabelText('nova senha', {}, espera), 'novaSenha2026')
+    await user.type(screen.getByLabelText('confirmação da nova senha'), 'novaSenha2026')
+    await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'), espera)
+
+    // a senha nova passa a valer no login
+    const s = await api.post('/auth/login', { email: 'cliente@teste.com', senha: 'novaSenha2026' })
+    expect(s.usuario.papel).toBe('CLIENTE')
   })
   it('rotas protegidas redirecionam para o login', async () => {
     abrir('/painel')
     expect(await screen.findByRole('tab', { name: /entrar/i }, espera)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
   })
+  it('sair do painel encerra a sessao e volta ao login', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('adc:staff', JSON.stringify(await api.post('/auth/login', { email: 'admin', senha: 'admin' })))
+    abrir('/painel')
+    await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'), espera)
+    expect(window.localStorage.getItem('adc:staff')).toBeNull()
+  })
 })
 
-describe('acesso do cliente e busca', () => {
-  it('codigo errado e certo, depois lista saloes', async () => {
+describe('area do cliente', () => {
+  it('meus dados: salva, avisa e-mail repetido, troca a senha e exclui com senha errada e depois certa', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    abrir('/meus-dados')
+    const nome = await screen.findByLabelText(/^nome/, {}, espera)
+    await user.clear(nome)
+    await user.type(nome, 'Gabriel Silva')
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    expect(await screen.findByText('Dados atualizados.', {}, espera)).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('.side-logo')).toHaveTextContent('Gabriel Silva'))
+    await user.clear(screen.getByLabelText(/^e-mail/))
+    await user.type(screen.getByLabelText(/^e-mail/), 'admin@teste.com')
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
+    expect(await screen.findByText('Este e-mail já está cadastrado.', {}, espera)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('senha atual'), '12345678')
+    await user.type(screen.getByLabelText('nova senha'), 'nova12345')
+    await user.click(screen.getByRole('button', { name: 'Trocar senha' }))
+    expect(await screen.findByText('Senha alterada.', {}, espera)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Excluir minha conta' }))
+    const dialogo = await screen.findByRole('dialog', {}, espera)
+    await user.type(within(dialogo).getByLabelText('Sua senha'), 'errada')
+    await user.click(within(dialogo).getByRole('button', { name: 'Excluir conta' }))
+    expect(await within(dialogo).findByRole('alert', {}, espera)).toHaveTextContent('Senha incorreta.')
+    await user.clear(within(dialogo).getByLabelText('Sua senha'))
+    await user.type(within(dialogo).getByLabelText('Sua senha'), 'nova12345')
+    await user.click(within(dialogo).getByRole('button', { name: 'Excluir conta' }))
+    expect(await screen.findByRole('heading', { name: 'Área do cliente' }, espera)).toBeInTheDocument()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
+  })
+  it('senha errada e certa, depois lista saloes', async () => {
     const user = userEvent.setup()
     abrir('/buscar')
-    expect(await screen.findByRole('heading', { name: 'Acesso temporário' }, espera)).toBeInTheDocument()
-    await user.type(screen.getByLabelText('seu contato'), '62999990000')
-    await user.click(screen.getByRole('button', { name: 'Enviar código' }))
-    await user.type(await screen.findByLabelText('código recebido', {}, espera), '000000')
-    await user.click(screen.getByRole('button', { name: 'Confirmar código' }))
-    expect(await screen.findByText(/Código incorreto/, {}, espera)).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('código recebido'))
-    await user.type(screen.getByLabelText('código recebido'), '123456')
-    await user.click(screen.getByRole('button', { name: 'Confirmar código' }))
+    expect(await screen.findByRole('heading', { name: 'Área do cliente' }, espera)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/acesso')
+    await user.type(screen.getByLabelText('e-mail'), 'cliente@teste.com')
+    await user.type(screen.getByLabelText('senha'), 'errada')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent(/incorretos/)
+    await user.clear(screen.getByLabelText('senha'))
+    await user.type(screen.getByLabelText('senha'), '12345678')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Encontre seu salão' }, espera)).toBeInTheDocument()
     expect(await screen.findByText('Barbearia do Rafael', {}, espera)).toBeInTheDocument()
     expect(screen.getByText('Studio Juliana Matos')).toBeInTheDocument()
     expect(screen.queryByText('Diego Santos Barber')).not.toBeInTheDocument() // outra cidade
+  })
+  it('logado, a area do cliente mostra quem esta entrando e deixa sair para trocar de conta', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    abrir('/acesso')
+    const dialogo = await screen.findByRole('dialog', {}, espera)
+    expect(dialogo).toHaveTextContent('Você já está entrando como Gabriel Naoki')
+    await user.click(within(dialogo).getByRole('button', { name: 'Sair' }))
+    expect(await screen.findByLabelText('e-mail', {}, espera)).toBeInTheDocument()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
+  })
+  it('logado, continuar leva para a pagina de origem', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    abrir('/acesso')
+    await user.click(await screen.findByRole('button', { name: 'Continuar' }, espera))
+    expect(await screen.findByRole('heading', { name: 'Encontre seu salão' }, espera)).toBeInTheDocument()
+    expect(window.localStorage.getItem('adc:cliente')).not.toBeNull()
+  })
+  it('dono que tenta entrar pela area do cliente e avisado', async () => {
+    const user = userEvent.setup()
+    abrir('/acesso')
+    await user.type(await screen.findByLabelText('e-mail'), 'admin')
+    await user.type(screen.getByLabelText('senha'), 'admin')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('alert', {}, espera)).toHaveTextContent(/Esta conta é de dono de barbearia/)
+  })
+  it('cria a conta com nome, e-mail, telefone e senha e ja entra', async () => {
+    const user = userEvent.setup()
+    abrir('/acesso')
+    await user.click(await screen.findByRole('tab', { name: 'Criar conta' }))
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByText('Informe o telefone com DDD.')).toBeInTheDocument()
+    expect(screen.getByText('Aceite os termos para criar a conta.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/^nome/), 'Ana Souza')
+    await user.type(screen.getByLabelText(/^e-mail/), 'ana@teste.com')
+    await user.type(screen.getByLabelText(/^telefone/), '62988887777')
+    expect(screen.getByLabelText(/^telefone/)).toHaveValue('(62) 98888-7777')
+    await user.type(screen.getByLabelText(/^senha/), '12345678')
+    await user.type(screen.getByLabelText(/confirmação de senha/), '12345678')
+    await user.click(screen.getByLabelText(/li e aceito os termos/))
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByRole('heading', { name: 'Encontre seu salão' }, espera)).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem('adc:cliente')).usuario).toMatchObject({ nome: 'Ana Souza', papel: 'CLIENTE' })
   })
 })
 
@@ -116,11 +317,21 @@ describe('agendamento completo', () => {
     expect(screen.getByText('30 min')).toBeInTheDocument()
 
     const cal = await screen.findByRole('group', { name: 'Escolha o dia' })
-    let dia
-    await waitFor(() => {
-      dia = within(cal).getAllByRole('button').filter((b) => b.getAttribute('aria-label')?.match(/^\d+ de \w+$/) && !b.disabled)
-      expect(dia.length).toBeGreaterThan(0)
-    }, espera)
+    const diasLivres = () => within(cal).getAllByRole('button').filter((b) => b.getAttribute('aria-label')?.match(/^\d+ de \w+$/) && !b.disabled)
+    // no fim do mes pode nao sobrar dia livre: se o mes atual nao tiver nenhum, avanca para o proximo
+    let dia = await waitFor(() => {
+      const livres = diasLivres()
+      expect(livres.length).toBeGreaterThan(0)
+      return livres
+    }, { timeout: 4000 }).catch(() => null)
+    if (!dia) {
+      await user.click(within(cal).getByRole('button', { name: 'Próximo mês' }))
+      dia = await waitFor(() => {
+        const livres = diasLivres()
+        expect(livres.length).toBeGreaterThan(0)
+        return livres
+      }, espera)
+    }
     // evita o dia de hoje (horarios podem ja ter passado)
     const alvo = dia.find((b) => !b.classList.contains('today')) || dia[0]
     await user.click(alvo)
@@ -136,13 +347,13 @@ describe('agendamento completo', () => {
     expect(within(dialogo).getByText(/4 horas/)).toBeInTheDocument()
     const confirmar = within(dialogo).getByRole('button', { name: 'Confirmar' })
     expect(confirmar).toBeDisabled()
-    await user.type(within(dialogo).getByLabelText(/seu nome completo/), 'Joana Teste')
+    await user.type(within(dialogo).getByLabelText(/seu nome/), 'Joana Teste')
     await user.type(within(dialogo).getByLabelText(/seu WhatsApp/), '62988887777')
     await user.click(within(dialogo).getByLabelText('todas as informações estão corretas'))
     expect(confirmar).toBeEnabled()
     await user.click(confirmar)
     expect(await screen.findByText('Agendamento enviado', {}, espera)).toBeInTheDocument()
-    expect(screen.getByText(/mensagem de confirmação pelo WhatsApp/)).toBeInTheDocument()
+    expect(screen.getByText(/Pedido enviado!/)).toBeInTheDocument()
   })
   it('exige profissional para servico com mais de uma opcao', async () => {
     const user = userEvent.setup()
@@ -156,7 +367,7 @@ describe('agendamento completo', () => {
 
 describe('painel do responsavel', () => {
   const entrarAdmin = async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
   }
   it('mostra o seletor com 14 cores e troca a previa', async () => {
     const user = userEvent.setup()
@@ -181,7 +392,7 @@ describe('painel do responsavel', () => {
     expect(document.documentElement.style.getPropertyValue('--c-primary')).toBe('#1B4F9C') // azul escuro salvo
     await user.click(screen.getByRole('radio', { name: 'Laranja escuro' }))
     expect(document.documentElement.style.getPropertyValue('--c-primary')).toBe('#B4510F')
-    await user.click(screen.getByRole('link', { name: 'agendamentos' }))
+    await user.click(screen.getByRole('link', { name: 'Agendamentos' }))
     await screen.findByText('Marcos Silva', {}, espera)
     expect(document.documentElement.style.getPropertyValue('--c-primary')).toBe('#1B4F9C') // voltou
   })
@@ -215,10 +426,30 @@ describe('painel do responsavel', () => {
     const d = await screen.findByRole('dialog')
     await user.type(within(d).getByLabelText(/nome do serviço/), 'Hidratação')
     await user.type(within(d).getByLabelText(/valor \(R\$\)/), '55,50')
-    await user.type(within(d).getByLabelText(/tempo médio/), '45')
+    await user.selectOptions(within(d).getByLabelText(/tempo médio/), '45')
     await user.click(within(d).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Hidratação', {}, espera)).toBeInTheDocument()
     expect(screen.getByText(/R\$ 55,50/)).toBeInTheDocument()
+  })
+  it('o dono desmarca o destaque do servico e ele sai dos destaques do portal', async () => {
+    const user = userEvent.setup()
+    await entrarAdmin()
+    const view = abrir('/painel/servicos')
+    await user.click(await screen.findByRole('button', { name: /^Barba/ }, espera))
+    const d = await screen.findByRole('dialog')
+    const destaque = within(d).getByLabelText('mostrar em Serviços em destaque no portal')
+    expect(destaque).toBeChecked() // os servicos nascem em destaque
+    await user.click(destaque)
+    await user.click(within(d).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Serviço atualizado.', {}, espera)).toBeInTheDocument()
+    expect(getDb().servicos.find((s) => s.id === 'sv2').destaque).toBe(false)
+    view.unmount()
+
+    // no portal, "Servicos em destaque" mostra so os que continuam marcados
+    abrir('/barbearia-do-rafael')
+    const secao = (await screen.findByRole('heading', { name: 'Serviços em destaque' }, espera)).closest('section')
+    expect(within(secao).getByText('Corte de cabelo')).toBeInTheDocument()
+    expect(within(secao).queryByText('Barba')).not.toBeInTheDocument()
   })
   it('modal de servico valida campos', async () => {
     const user = userEvent.setup()
@@ -240,18 +471,34 @@ describe('painel do responsavel', () => {
     const botao = within(d).getByRole('button', { name: 'Apagar dados' })
     expect(botao).toBeDisabled()
     await user.type(within(d).getByLabelText(/digite APAGAR/), 'apagar')
+    // so a palavra nao basta: tambem pede a senha do dono (D2)
+    expect(botao).toBeDisabled()
+    await user.type(within(d).getByLabelText('Sua senha'), 'senha-errada')
     expect(botao).toBeEnabled()
+
+    // senha errada: o erro aparece no dialogo e nada e apagado
+    await user.click(botao)
+    expect(await within(d).findByRole('alert')).toHaveTextContent('A senha está incorreta.')
+    expect(getDb().servicos.some((s) => s.salaoId === 's1')).toBe(true)
+
+    // senha certa: apaga e fecha o dialogo
+    await user.clear(within(d).getByLabelText('Sua senha'))
+    await user.type(within(d).getByLabelText('Sua senha'), 'admin')
+    await user.click(botao)
+    expect(await screen.findByText('Dados apagados. O portal foi ocultado.', {}, espera)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(getDb().servicos.some((s) => s.salaoId === 's1')).toBe(false)
   })
 })
 
 describe('tela do funcionario', () => {
-  const entrarFunc = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'funcionario', salaoId: 's1', profissionalId: 'p1' } }))
+  const entrarFunc = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
   it('mostra perfil, indicadores e a lista de agendamentos com abas', async () => {
     const user = userEvent.setup()
     entrarFunc()
     abrir('/agenda')
     expect(await screen.findByRole('heading', { name: 'Rafael Lima', level: 2 }, espera)).toBeInTheDocument()
-    expect(screen.getByText('Seg a Sáb, 09h às 18h')).toBeInTheDocument()
+    expect(screen.getByText('Seg a Sáb, 09:00 às 18:00')).toBeInTheDocument()
     expect(screen.getByText('Barba', { selector: '.chip' })).toBeInTheDocument()
     expect(screen.getByText('atendimentos hoje')).toBeInTheDocument()
     expect(document.documentElement.style.getPropertyValue('--c-primary')).toBe('#1B4F9C') // cor do salao
@@ -274,7 +521,7 @@ describe('tela do funcionario', () => {
 describe('agenda do funcionario', () => {
   it('abre detalhe de agendamento e permite alertar', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'funcionario', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/agenda')
     await screen.findByRole('heading', { name: /Minha agenda/, level: 1 }, espera)
     // procura um dia com agendamento: os de teste ficam 2 e 3 dias uteis a frente
@@ -299,12 +546,39 @@ describe('agenda do funcionario', () => {
       expect(await screen.findByText('Alerta enviado ao responsável.', {}, espera)).toBeInTheDocument()
     }
   })
+  it('mostra o status que vem da API e o pedido pendente diferente do agendado', async () => {
+    const user = userEvent.setup()
+    // o primeiro agendamento do Rafael passa a ser um pedido que o dono ainda não aprovou
+    const ag = getDb().agendamentos.find((a) => a.id === 'a1')
+    ag.status = 'PENDENTE'
+    save()
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    abrir('/agenda')
+    const cal = await screen.findByRole('group', { name: 'Escolha o dia' }, espera)
+    // o pedido pode cair no mês seguinte
+    const hoje = new Date()
+    const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
+    if (!ag.data.startsWith(mesAtual)) await user.click(within(cal).getByRole('button', { name: 'Próximo mês' }))
+    await user.click(within(cal).getByRole('button', { name: new RegExp(`^${Number(ag.data.slice(8))} de `) }))
+
+    const slot = await screen.findByRole('button', { name: /10:00\s*pendente/ }, espera)
+    expect(slot).toHaveClass('pending')
+    await user.click(slot)
+    const dlg = await screen.findByRole('dialog')
+    expect(within(dlg).getByText('pendente')).toBeInTheDocument()
+    expect(within(dlg).queryByText('confirmado')).not.toBeInTheDocument()
+
+    // a descrição do alerta segue o limite do backend (300 caracteres)
+    await user.click(within(dlg).getByRole('button', { name: 'Alertar sobre este cliente' }))
+    const alerta = await screen.findByRole('dialog')
+    expect(within(alerta).getByLabelText(/descreva com suas palavras/)).toHaveAttribute('maxLength', '300')
+  })
 })
 
 describe('historico do cliente', () => {
   it('lista, oculta cancelados e abre avaliacao com tesouras', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', contato: '62955550000' }))
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
     abrir('/meus-agendamentos')
     expect(await screen.findByRole('heading', { name: 'Meus agendamentos' }, espera)).toBeInTheDocument()
     expect(await screen.findByText('Combo Corte + Barba', {}, espera)).toBeInTheDocument()
@@ -321,51 +595,114 @@ describe('historico do cliente', () => {
   })
 })
 
-describe('login reconhece o cargo', () => {
-  it('a mesma tela leva o administrador ao painel e o funcionario a agenda', async () => {
+describe('sair da area do cliente', () => {
+  it('encerra a sessao e volta para a area do cliente', async () => {
     const user = userEvent.setup()
-    for (const [login, destino] of [['admin', '/painel'], ['func', '/agenda']]) {
-      window.localStorage.clear()
-      const v = abrir('/login')
-      await user.type(await screen.findByLabelText('e-mail'), login)
-      await user.type(screen.getByLabelText('senha', { exact: true }), login)
-      await user.click(screen.getByRole('button', { name: 'Entrar' }))
-      await waitFor(() => expect(window.location.pathname).toBe(destino), espera)
-      v.unmount()
-    }
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    abrir('/meus-agendamentos')
+    await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
+    expect(await screen.findByRole('heading', { name: 'Área do cliente' }, espera)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/acesso')
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
+  })
+})
+
+describe('sair pelas paginas do cliente', () => {
+  const logado = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+  it('na busca, sair encerra a sessao e leva para a area do cliente', async () => {
+    const user = userEvent.setup()
+    logado()
+    abrir('/buscar')
+    await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
+    expect(await screen.findByText(/entre para agendar/, {}, espera)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/acesso')
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
+  })
+  it('sessao salva que nao vale mais no servidor nao mostra o modal e volta ao formulario', async () => {
+    window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.expirado.0', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+    abrir('/acesso')
+    expect(await screen.findByLabelText('e-mail', {}, espera)).toBeInTheDocument()
+    await waitFor(() => expect(window.localStorage.getItem('adc:cliente')).toBeNull(), espera)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+  it('na pagina do salao, sair troca Meus Agendamentos por Entrar', async () => {
+    const user = userEvent.setup()
+    logado()
+    abrir('/barbearia-do-rafael')
+    await user.click(await screen.findByRole('button', { name: 'Sair' }, espera))
+    expect(await screen.findByRole('link', { name: 'Entrar' }, espera)).toBeInTheDocument()
+    expect(window.localStorage.getItem('adc:cliente')).toBeNull()
   })
 })
 
 describe('configuracoes: campo de antecedencia', () => {
   it('e compacto e explica a unidade ao lado', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/painel/configuracoes')
     const campo = await screen.findByLabelText('antecedência mínima para o cliente cancelar', {}, espera)
     expect(campo).toHaveClass('input-xs')
     expect(campo).toHaveValue(4)
     expect(screen.getByText('horas antes do horário marcado')).toBeInTheDocument()
   })
+  it('o administrador escolhe a duracao do descanso dos profissionais', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    abrir('/painel/configuracoes')
+    const duracao = await screen.findByLabelText('duração do descanso dos profissionais', {}, espera)
+    expect(duracao).toHaveValue('60') // padrão: 1 hora, como antes
+    expect(within(duracao).getAllByRole('option').map((o) => o.textContent)).toEqual(['15 minutos', '30 minutos', '45 minutos', '60 minutos'])
+    await user.selectOptions(duracao, '30')
+    await user.click(screen.getByRole('button', { name: 'Salvar configurações' }))
+    expect(await screen.findByText('Configurações salvas.', {}, espera)).toBeInTheDocument()
+    expect(getDb().saloes.find((s) => s.id === 's1').descansoMinutos).toBe(30)
+  })
+  it('so oferece o cargo de administrador para quem tem conta de acesso', async () => {
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
+    // ninguem alem do Rafael criou o login ainda: a lista fica vazia e a tela explica o motivo
+    const view = abrir('/painel/configuracoes')
+    const lista = await screen.findByLabelText('transferir cargo de administrador para', {}, espera)
+    expect(lista).toBeDisabled()
+    expect(screen.getByText(/Só pode receber o cargo quem já tem conta de acesso/)).toBeInTheDocument()
+    view.unmount()
+
+    // depois que a profissional p2 cria a conta com o convite, ela aparece na lista
+    const p2 = getDb().profissionais.find((p) => p.id === 'p2')
+    getDb().usuarios.push({ id: 'u-p2', nome: p2.nome, email: 'p2@teste.com', senha: '12345678', papel: 'funcionario', salaoId: 's1', profissionalId: 'p2' })
+    save()
+    abrir('/painel/configuracoes')
+    const lista2 = await screen.findByLabelText('transferir cargo de administrador para', {}, espera)
+    expect(lista2).toBeEnabled()
+    expect(within(lista2).getByRole('option', { name: p2.nome })).toBeInTheDocument()
+    expect(within(lista2).getAllByRole('option')).toHaveLength(2) // "selecione" + p2
+  })
 })
 
 describe('capa do portal', () => {
-  it('a imagem de capa aparece ao redor do botao de agendar', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+  it('a imagem de capa aparece no topo do portal', async () => {
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     const { api } = await import('../lib/http')
     const portal = await api.get('/painel/portal', { as: 'staff' })
     await api.put('/painel/portal', { ...portal, capa: 'data:image/png;base64,AAAA' }, { as: 'staff' })
     abrir('/barbearia-do-rafael')
-    const botao = await screen.findByRole('link', { name: 'Agendar horário' }, espera)
-    const hero = botao.closest('.hero')
+    const hero = await waitFor(() => {
+      const el = document.querySelector('.hero')
+      expect(el).not.toBeNull()
+      return el
+    }, espera)
     expect(hero).toHaveClass('com-capa')
     expect(hero.style.backgroundImage).toContain('data:image/png;base64,AAAA')
   })
   it('sem capa o hero mantem a cor do tema', async () => {
     abrir('/barbearia-do-rafael')
-    const botao = await screen.findByRole('link', { name: 'Agendar horário' }, espera)
-    expect(botao.closest('.hero')).not.toHaveClass('com-capa')
+    const hero = await waitFor(() => {
+      const el = document.querySelector('.hero')
+      expect(el).not.toBeNull()
+      return el
+    }, espera)
+    expect(hero).not.toHaveClass('com-capa')
   })
   it('o painel oferece o envio da capa', async () => {
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/painel')
     expect(await screen.findByText(/imagem de capa do portal/, {}, espera)).toBeInTheDocument()
     expect(screen.getByText('Clique para enviar a imagem de capa')).toBeInTheDocument()
@@ -377,7 +714,7 @@ describe('saiba mais em grade', () => {
     abrir('/barbearia-do-rafael/saiba-mais')
     expect(await screen.findByRole('heading', { name: 'Profissionais' }, espera)).toBeInTheDocument()
     const prof = screen.getByRole('heading', { name: 'Rafael' }).closest('article')
-    expect(within(prof).getByText('Seg a Sáb, 09h às 18h')).toBeInTheDocument()
+    expect(within(prof).getByText('Seg a Sáb, 09:00 às 18:00')).toBeInTheDocument()
     expect(within(prof).getByText('Corte de cabelo', { selector: '.chip' })).toBeInTheDocument()
     const barba = screen.getByRole('heading', { name: 'Barba' }).closest('article')
     expect(within(barba).getByText('R$ 35,00')).toBeInTheDocument()
@@ -386,15 +723,15 @@ describe('saiba mais em grade', () => {
     const combo = screen.getByRole('heading', { name: 'Combo Corte + Barba' }).closest('article')
     expect(within(combo).getByText('R$ 70,00')).toBeInTheDocument()
     expect(within(combo).getByText(/economize R\$ 10,00/)).toBeInTheDocument()
-    expect(screen.getByText('Seg a Sáb, 09h às 19h')).toBeInTheDocument() // funcionamento do salao
+    expect(screen.getByText('Seg a Sáb, 09:00 às 19:00')).toBeInTheDocument() // funcionamento do salao
     expect(document.querySelectorAll('.grid-cards').length).toBeGreaterThanOrEqual(3)
   })
 })
 
 describe('notificacoes abrem em modal', () => {
-  const entrarComo = (tipo) => window.localStorage.setItem('cl:staff', JSON.stringify(tipo === 'adm'
-    ? { token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }
-    : { token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'funcionario', salaoId: 's1', profissionalId: 'p1' } }))
+  const entrarComo = (tipo) => window.localStorage.setItem('adc:staff', JSON.stringify(tipo === 'adm'
+    ? { token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }
+    : { token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
   it('o painel do sino so lista; clicar abre o modal da notificacao e marca como lida', async () => {
     const user = userEvent.setup()
@@ -445,7 +782,7 @@ describe('notificacoes abrem em modal', () => {
 })
 
 describe('calendario e horarios do administrador', () => {
-  const entrar = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+  const entrar = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
   it('a pagina de agendamentos tem a aba de calendario e horarios', async () => {
     const user = userEvent.setup()
@@ -504,7 +841,7 @@ describe('calendario e horarios do administrador', () => {
 describe('atalho somente teste na agenda do funcionario', () => {
   it('aparece identificado como teste e liga a permissao que o admin controla', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'funcionario', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' } }))
     abrir('/agenda')
     expect(await screen.findByText('somente teste', {}, espera)).toBeInTheDocument()
     expect(screen.getByText(/No sistema final esta opção não existe nesta tela/)).toBeInTheDocument()
@@ -517,7 +854,7 @@ describe('atalho somente teste na agenda do funcionario', () => {
 })
 
 describe('administrador que nao atende clientes', () => {
-  const entrar = () => window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+  const entrar = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
 
   it('o responsavel pode se tirar da lista de quem atende, e isso aparece na equipe e nos horarios', async () => {
     const user = userEvent.setup()
@@ -556,7 +893,7 @@ describe('administrador que nao atende clientes', () => {
 describe('sino recebe os eventos do sistema', () => {
   it('um novo agendamento do cliente aparece como notificacao e abre em modal', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem('cl:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'administrador', salaoId: 's1', profissionalId: 'p1' } }))
+    window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-admin', usuario: { id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' } }))
     const { api } = await import('../lib/http')
     const { addDaysISO, todayISO, weekdayOf } = await import('../lib/dates')
     let data = addDaysISO(todayISO(), 12)
@@ -569,5 +906,38 @@ describe('sino recebe os eventos do sistema', () => {
     const dlg = await screen.findByRole('dialog')
     expect(within(dlg).getByText('novo agendamento', { selector: '.status-chip' })).toBeInTheDocument()
     expect(within(dlg).getAllByText(/Joana Teste/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('sino do cliente', () => {
+  const entrarComoCliente = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+
+  it('na busca o sino fica na barra superior; o convite para avaliar leva a avaliacao', async () => {
+    const user = userEvent.setup()
+    entrarComoCliente()
+    abrir('/buscar')
+    const sino = await screen.findByRole('button', { name: /Notificações, 2 não lidas/ }, espera)
+    expect(sino.closest('.topbar-admin')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Meus agendamentos' })).toBeInTheDocument()
+    await user.click(sino)
+    const menu = await screen.findByRole('menu', { name: 'Notificações' })
+    expect(within(menu).getByRole('menuitem', { name: /Horário confirmado/ })).toBeInTheDocument()
+    await user.click(within(menu).getByRole('menuitem', { name: /Como foi seu atendimento\?/ }))
+    expect(await screen.findByRole('heading', { name: 'Avaliar atendimento' }, espera)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/avaliar/h2')
+  })
+  it('no historico o sino fica na barra superior e marca como lida ao abrir', async () => {
+    const user = userEvent.setup()
+    entrarComoCliente()
+    abrir('/meus-agendamentos')
+    const sino = await screen.findByRole('button', { name: /Notificações, 2 não lidas/ }, espera)
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    const ordem = [...nav.children].map((el) => el.textContent)
+    expect(ordem).toEqual(['Buscar salões', 'Meus agendamentos', 'Meus dados', 'Sair'])
+    expect(sino.closest('nav')).toBeNull()
+    await user.click(sino)
+    await user.click(await screen.findByRole('menuitem', { name: /Horário confirmado/ }))
+    expect(await screen.findByRole('button', { name: /Notificações, 1 não lidas/ }, espera)).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/meus-agendamentos')
   })
 })

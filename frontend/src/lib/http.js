@@ -1,10 +1,9 @@
 import { ApiError } from './errors'
 import { store } from './storage'
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
-export const STORAGE_KEYS = { staff: 'cl:staff', cliente: 'cl:cliente' }
+export const STORAGE_KEYS = { staff: 'adc:staff', cliente: 'adc:cliente' }
 
 export { ApiError }
 
@@ -15,20 +14,23 @@ const tokenFor = (as) => {
 }
 
 /**
- * Unico ponto de saida de rede do front.
- * - VITE_USE_MOCK=true  -> responde com src/mocks (sem backend)
- * - VITE_USE_MOCK=false -> fetch no backend Spring Boot (VITE_API_URL)
- * Os componentes nao sabem qual dos dois esta ativo.
+ * Unico ponto de saida de rede do front: chama o backend Spring Boot em VITE_API_URL.
  *
  * `as`: 'staff' (responsavel/funcionario), 'cliente' (acesso temporario) ou omitido (publico).
+ * `token`: um token especifico, no lugar do guardado para `as`.
  */
-async function perform(method, path, { body, query, as } = {}) {
-  const token = tokenFor(as)
-
-  if (USE_MOCK) {
-    const { mockRequest } = await import('../mocks')
-    return mockRequest(method, path, { body, query, token })
+// o backend manda 'campo: mensagem' em problemas. Mostramos só a mensagem, que já diz o que corrigir.
+const mensagemDoErro = (data) => {
+  const problemas = data?.problemas
+  if (Array.isArray(problemas) && problemas.length) {
+    return problemas.map((p) => p.replace(/^[^:]+:\s*/, '')).join('; ')
   }
+  return data?.message || 'Algo deu errado. Tente novamente.'
+}
+
+async function perform(method, path, { body, query, as, token: tokenProprio } = {}) {
+  // token: usado quando a sessao ainda nao foi guardada (ex.: encerrar a sessao de uma conta da tela errada)
+  const token = tokenProprio || tokenFor(as)
 
   const qs = query
     ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
@@ -48,7 +50,7 @@ async function perform(method, path, { body, query, as } = {}) {
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(res.status, data?.message || 'Algo deu errado. Tente novamente.', data)
+  if (!res.ok) throw new ApiError(res.status, mensagemDoErro(data), data)
   return data
 }
 
@@ -57,7 +59,7 @@ export async function request(method, path, opts = {}) {
     return await perform(method, path, opts)
   } catch (err) {
     if (err instanceof ApiError && err.status === 401 && opts.as) {
-      window.dispatchEvent(new CustomEvent('cl:unauthorized', { detail: { as: opts.as } }))
+      window.dispatchEvent(new CustomEvent('adc:unauthorized', { detail: { as: opts.as } }))
     }
     throw err
   }

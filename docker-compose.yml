@@ -1,0 +1,16 @@
+# Banco PostgreSQL para desenvolvimento local
+services:
+  postgres:
+    image: postgres:16
+    container_name: agenda-do-corte-db
+    environment:
+      POSTGRES_DB: agenda_do_corte
+      POSTGRES_USER: agendadocorte
+      POSTGRES_PASSWORD: agendadocorte
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

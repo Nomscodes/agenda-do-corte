@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { api } from '../../lib/http'
@@ -6,6 +6,7 @@ import { useAsync, useDocumentTitle } from '../../lib/hooks'
 import { MESES, formatDuration, formatLongDate, shiftMonth, monthKey } from '../../lib/dates'
 import { initials, money } from '../../lib/format'
 import { useToast } from '../../context/ToastContext'
+import { useCliente } from '../../context/ClienteContext'
 import { usePortal } from '../../components/layout/PortalLayout'
 import Calendar from '../../components/ui/Calendar'
 import Button from '../../components/ui/Button'
@@ -19,6 +20,7 @@ export default function AgendarPage() {
   useDocumentTitle(`Agendar em ${salao.nome}`)
   const toast = useToast()
   const navigate = useNavigate()
+  const { autenticado } = useCliente()
   const [params] = useSearchParams()
 
   const catalogo = useMemo(() => [
@@ -101,10 +103,16 @@ export default function AgendarPage() {
     <>
       <header className="wizard-top">
         <Link to={base}><span aria-hidden="true">&larr;</span> voltar ao portal</Link>
+        {autenticado && (
+          <nav className="wizard-nav" aria-label="Sua conta">
+            <Link to="/meus-dados">Meu perfil</Link>
+            <Link to="/meus-agendamentos">Meus agendamentos</Link>
+          </nav>
+        )}
       </header>
       <h1 className="sr-only">Agendar horário em {salao.nome}</h1>
 
-      <div>
+      <div className="largura">
         {/* 1. servicos */}
         <section className="step" aria-labelledby="st1">
           <div className="step-head"><span className="step-num" aria-hidden="true">1</span><h2 className="step-title" id="st1">Selecione o(s) serviço(s)</h2><span className="step-hint">seleção múltipla</span></div>
@@ -238,7 +246,7 @@ export default function AgendarPage() {
         <Modal title="Agendamento enviado" onClose={() => { setEnviado(null); setS(VAZIO) }}>
           <p className="hint" style={{ marginTop: -6 }}>Endereço do estabelecimento</p>
           <p><b>{enviado.salao.endereco || salao.nome}</b></p>
-          <div className="box ok">Em breve você receberá uma mensagem de confirmação pelo WhatsApp.</div>
+          <div className="box ok">Pedido enviado! O salão vai analisar e a confirmação aparece no sino de notificações e em Meus agendamentos.</div>
           <div className="modal-actions">
             {enviado.salao.whatsapp && <a className="btn ghost" href={`https://wa.me/55${enviado.salao.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">Fale conosco</a>}
             <Button onClick={() => navigate('/meus-agendamentos')}>Ver meus agendamentos</Button>

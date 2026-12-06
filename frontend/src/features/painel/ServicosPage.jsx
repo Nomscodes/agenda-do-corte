@@ -3,14 +3,24 @@ import { Plus } from 'lucide-react'
 import { api } from '../../lib/http'
 import { useAsync } from '../../lib/hooks'
 import { formatDuration } from '../../lib/dates'
-import { money, parseMoney } from '../../lib/format'
+import { maskMoney, money, parseMoney } from '../../lib/format'
 import { useToast } from '../../context/ToastContext'
 import Button from '../../components/ui/Button'
 import { Field, FieldGroup } from '../../components/ui/Field'
 import { ConfirmDialog, Modal } from '../../components/ui/Modal'
 import { ErrorState, Loading } from '../../components/ui/States'
 
-const fmtInput = (v) => (v === '' || v == null ? '' : String(v).replace('.', ','))
+const fmtInput = (v) => (v === '' || v == null ? '' : Number(v).toFixed(2).replace('.', ','))
+
+// tempo médio do serviço: de 5 em 5 minutos, de 5 a 600 (10 horas)
+const OPCOES_DURACAO = Array.from({ length: 120 }, (_, i) => (i + 1) * 5)
+
+const opcoesDe = (duracaoAtual) => {
+  const d = Number(duracaoAtual)
+  // serviço antigo com tempo fora da lista: mantém o valor atual visível no campo
+  if (duracaoAtual === '' || duracaoAtual == null || OPCOES_DURACAO.includes(d)) return OPCOES_DURACAO
+  return [...OPCOES_DURACAO, d].sort((a, b) => a - b)
+}
 
 function ProfissionaisCheck({ profissionais, value, onChange }) {
   const alternar = (id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
@@ -22,20 +32,24 @@ function ProfissionaisCheck({ profissionais, value, onChange }) {
 function ServicoModal({ servico, profissionais, onClose, onSaved, onDelete }) {
   const toast = useToast()
   const novo = !servico
-  const [f, setF] = useState({ nome: servico?.nome || '', preco: fmtInput(servico?.preco), duracao: servico?.duracao ?? '', profissionalIds: servico?.profissionalIds || [] })
+  const [f, setF] = useState({ nome: servico?.nome || '', preco: fmtInput(servico?.preco), duracao: servico?.duracao ?? '', profissionalIds: servico?.profissionalIds || [], destaque: servico?.destaque ?? true })
   const [erros, setErros] = useState({})
   const [busy, setBusy] = useState(false)
 
   const salvar = async () => {
     const e = {}
     if (!f.nome.trim()) e.nome = 'Informe o nome do serviço.'
-    if (!(parseMoney(f.preco) >= 0)) e.preco = 'Informe um valor válido, como 45,00.'
-    if (!(Number(f.duracao) >= 5)) e.duracao = 'O tempo médio precisa ser de pelo menos 5 minutos.'
+    if (!(parseMoney(f.preco) > 0)) e.preco = 'O valor precisa ser maior que zero, como 45,00.'
+    const d = Number(f.duracao)
+    if (f.duracao === '') e.duracao = 'Escolha o tempo médio do serviço.'
+    else if (!(d >= 5)) e.duracao = 'O tempo médio precisa ser de pelo menos 5 minutos.'
+    else if (d > 600) e.duracao = 'O tempo médio pode ser de no máximo 10 horas (600 minutos).'
+    else if (d % 5 !== 0) e.duracao = 'O tempo médio precisa ser de 5 em 5 minutos (5, 10, 15...).'
     setErros(e)
     if (Object.keys(e).length) return
     setBusy(true)
     try {
-      const body = { nome: f.nome, preco: parseMoney(f.preco), duracao: Number(f.duracao), profissionalIds: f.profissionalIds }
+      const body = { nome: f.nome, preco: parseMoney(f.preco), duracao: Number(f.duracao), profissionalIds: f.profissionalIds, destaque: f.destaque }
       if (novo) await api.post('/painel/servicos', body, { as: 'staff' })
       else await api.put(`/painel/servicos/${servico.id}`, body, { as: 'staff' })
       toast.success(novo ? 'Serviço cadastrado.' : 'Serviço atualizado.')
@@ -49,15 +63,17 @@ function ServicoModal({ servico, profissionais, onClose, onSaved, onDelete }) {
 
   return (
     <Modal title={novo ? 'Cadastro de serviço' : 'Editar serviço'} onClose={onClose}>
-      <Field label="nome do serviço" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+      <Field label="nome do serviço" error={erros.nome} required><input type="text" maxLength={120} value={f.nome} onChange={(e) => { setF({ ...f, nome: e.target.value }); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
       <div className="form-grid">
-        <Field label="valor (R$)" error={erros.preco} required><input type="text" inputMode="decimal" placeholder="45,00" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} /></Field>
-        <Field label="tempo médio (min)" error={erros.duracao} required><input type="number" inputMode="numeric" min={5} step={5} value={f.duracao} onChange={(e) => setF({ ...f, duracao: e.target.value })} /></Field>
+        <Field label="valor (R$)" error={erros.preco} required><input type="text" inputMode="decimal" placeholder="45,00" value={f.preco} onChange={(e) => { setF({ ...f, preco: maskMoney(e.target.value) }); setErros((x) => ({ ...x, preco: undefined })) }} /></Field>
+        <Field label="tempo médio" error={erros.duracao} required><select value={f.duracao} onChange={(e) => { setF({ ...f, duracao: e.target.value }); setErros((x) => ({ ...x, duracao: undefined })) }}><option value="">Escolha o tempo</option>{opcoesDe(f.duracao).map((m) => <option key={m} value={m}>{m} minutos</option>)}</select></Field>
       </div>
       <FieldGroup label="profissional(is) que realizam">
         {profissionais.length === 0 ? <p className="hint">Cadastre profissionais para vinculá-los aos serviços.</p>
           : <ProfissionaisCheck profissionais={profissionais} value={f.profissionalIds} onChange={(v) => setF({ ...f, profissionalIds: v })} />}
       </FieldGroup>
+      {/* D12: o portal mostra até 4 serviços marcados em "Serviços em destaque" */}
+      <label className="check-row"><input type="checkbox" checked={f.destaque} onChange={(e) => setF({ ...f, destaque: e.target.checked })} /> mostrar em Serviços em destaque no portal</label>
       <div className="modal-actions">
         {!novo && <Button variant="danger-outline" onClick={onDelete}>Excluir</Button>}
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -100,12 +116,12 @@ function ComboModal({ combo, servicos, profissionais, onClose, onSaved, onDelete
 
   return (
     <Modal title={novo ? 'Novo combo de serviços' : 'Editar combo'} onClose={onClose}>
-      <Field label="nome do combo" error={erros.nome} required><input type="text" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+      <Field label="nome do combo" error={erros.nome} required><input type="text" maxLength={120} value={f.nome} onChange={(e) => { setF({ ...f, nome: e.target.value }); setErros((x) => ({ ...x, nome: undefined })) }} /></Field>
       <FieldGroup label="serviços inclusos" error={erros.servicos}>
-        {servicos.map((s) => <label className="check-row" key={s.id}><input type="checkbox" checked={f.servicoIds.includes(s.id)} onChange={() => alternar(s.id)} /> {s.nome}, {money(s.preco)}</label>)}
+        {servicos.map((s) => <label className="check-row" key={s.id}><input type="checkbox" checked={f.servicoIds.includes(s.id)} onChange={() => { alternar(s.id); setErros((x) => ({ ...x, servicos: undefined })) }} /> {s.nome}, {money(s.preco)}</label>)}
       </FieldGroup>
       <p className="hint">Soma dos serviços individuais: {money(soma)}</p>
-      <Field label="valor final do combo (R$)" error={erros.preco} required><input type="text" inputMode="decimal" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} /></Field>
+      <Field label="valor final do combo (R$)" error={erros.preco} required><input type="text" inputMode="decimal" value={f.preco} onChange={(e) => { setF({ ...f, preco: maskMoney(e.target.value) }); setErros((x) => ({ ...x, preco: undefined })) }} /></Field>
       {final > 0 && soma > 0 && final >= soma && <div className="box warn" role="status" style={{ marginTop: 0, marginBottom: 14 }}>O valor final está igual ou acima da soma dos serviços individuais. O combo normalmente deveria ser mais vantajoso.</div>}
       <FieldGroup label="profissional(is) que podem realizar este combo">
         <ProfissionaisCheck profissionais={profissionais} value={f.profissionalIds} onChange={(v) => setF({ ...f, profissionalIds: v })} />
@@ -145,7 +161,7 @@ export default function ServicosPage() {
       <div className="grid-cards">
         {servicos.map((s) => (
           <button key={s.id} type="button" className="card-box" onClick={() => setModal({ tipo: 'servico', item: s })}>
-            <h2 style={{ fontSize: '1rem', margin: '0 0 4px', color: 'var(--c-ink-strong)' }}>{s.nome}</h2>
+            <h2 style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 'var(--fs-base)', margin: '0 0 4px', color: 'var(--c-ink-strong)' }}>{s.nome}</h2>
             <div className="meta" style={{ marginBottom: 0 }}>{money(s.preco)} · {formatDuration(s.duracao)}{s.profissionalIds.length > 0 && <><br />{nomeProfs(s.profissionalIds)}</>}</div>
             {s.profissionalIds.length === 0 && <div className="field-error">Sem profissional vinculado</div>}
           </button>
@@ -160,7 +176,7 @@ export default function ServicosPage() {
           const soma = servicos.filter((s) => c.servicoIds.includes(s.id)).reduce((t, s) => t + s.preco, 0)
           return (
             <button key={c.id} type="button" className="card-box" onClick={() => setModal({ tipo: 'combo', item: c })}>
-              <h3 style={{ fontSize: '1rem', margin: '0 0 4px', color: 'var(--c-ink-strong)' }}>{c.nome}</h3>
+              <h3 style={{ fontSize: 'var(--fs-base)', margin: '0 0 4px', color: 'var(--c-ink-strong)' }}>{c.nome}</h3>
               <div className="meta" style={{ marginBottom: 0 }}>{money(c.preco)} · soma individual: {money(soma)}</div>
             </button>
           )

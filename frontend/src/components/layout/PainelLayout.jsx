@@ -16,11 +16,11 @@ const PainelCtx = createContext(null)
 export const usePainel = () => useContext(PainelCtx)
 
 const ITENS = [
-  { to: '/painel', label: 'Meu portal', menu: 'meu portal', end: true },
-  { to: '/painel/agendamentos', label: 'Agendamentos', menu: 'agendamentos' },
-  { to: '/painel/servicos', label: 'Serviços', menu: 'serviços' },
-  { to: '/painel/profissionais', label: 'Profissionais', menu: 'profissionais' },
-  { to: '/painel/configuracoes', label: 'Configurações', menu: 'configurações' },
+  { to: '/painel', label: 'Meu portal', menu: 'Meu Portal', end: true },
+  { to: '/painel/agendamentos', label: 'Agendamentos', menu: 'Agendamentos' },
+  { to: '/painel/servicos', label: 'Serviços', menu: 'Serviços' },
+  { to: '/painel/profissionais', label: 'Profissionais', menu: 'Profissionais' },
+  { to: '/painel/configuracoes', label: 'Configurações', menu: 'Configurações' },
 ]
 
 export default function PainelLayout() {
@@ -53,12 +53,12 @@ export default function PainelLayout() {
         <div className={`side-backdrop${menuAberto ? ' open' : ''}`} onClick={() => setMenuAberto(false)} />
         <aside className={`sidebar${menuAberto ? ' open' : ''}`} aria-label="Menu do painel">
           <button type="button" className="side-close" ref={fecharRef} onClick={() => setMenuAberto(false)} aria-label="Fechar menu"><X size={20} aria-hidden="true" /></button>
-          <div className="side-logo">{salao?.nome || 'Cadeira Livre'}</div>
+          <div className="side-logo">{salao?.nome || 'Agenda do Corte'}</div>
           <nav className="side-nav">
             {ITENS.map(({ to, menu, end }) => (
               <NavLink key={to} to={to} end={end} className="side-item">{menu}</NavLink>
             ))}
-            <button type="button" className="side-item" onClick={() => setSair(true)}>sair</button>
+            <button type="button" className="side-item" onClick={() => setSair(true)}>Sair</button>
           </nav>
         </aside>
 

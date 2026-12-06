@@ -7,7 +7,9 @@ export const pad = (n) => String(n).padStart(2, '0')
 /** month é zero-based (igual ao Date). */
 export const toISO = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`
 export const dateToISO = (d) => toISO(d.getFullYear(), d.getMonth(), d.getDate())
-export const todayISO = () => dateToISO(new Date())
+// "hoje" sempre no fuso de Brasília, mesmo que o aparelho esteja em outro fuso
+const formatoDeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
+export const todayISO = () => formatoDeSP.format(new Date())
 export const parseISO = (iso) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)
@@ -42,6 +44,9 @@ export const toMinutes = (hhmm) => {
 }
 export const toHHMM = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`
 
+/** O backend devolve a hora com segundos ("09:00:00"); a tela mostra só "09:00". */
+export const hhmm = (hora) => (hora ? String(hora).slice(0, 5) : '')
+
 /** Ex.: 40 -> "40 min", 70 -> "1h10" */
 export const formatDuration = (min) => {
   if (min < 60) return `${min} min`
@@ -67,14 +72,12 @@ export const resumoDias = (dias) => {
   return d.map((v) => DIAS_SEMANA[v]).join(', ')
 }
 
-const horaCurta = (hhmm) => {
-  const [h, m] = hhmm.split(':')
-  return m === '00' ? `${h}h` : `${h}h${m}`
-}
+/** Formato unico de horario do sistema: 09:00 */
+const horaCurta = (hhmm) => String(hhmm).slice(0, 5)
 
 /**
  * Resume horarios por dia da semana ({ 0..6: { ativo, inicio, fim } }) agrupando dias seguidos com o mesmo horario.
- * Ex.: "Seg a Sex, 09h às 18h · Sáb, 09h às 13h". Devolve "" se nenhum dia estiver ativo.
+ * Ex.: "Seg a Sex, 09:00 às 18:00 · Sáb, 09:00 às 13:00". Devolve "" se nenhum dia estiver ativo.
  */
 export const resumoHorarios = (horarios) => {
   if (!horarios) return ''

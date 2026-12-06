@@ -1,35 +1,63 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import logo from '../../assets/logo-mark.png'
 import { useCliente } from '../../context/ClienteContext'
 import Frame from './Frame'
+import ClienteNotificationBell from './ClienteNotificationBell'
 
-/** Historico do cliente: cabecalho com a marca Cadeira Livre (header-client do mockup). */
+const ITENS = [
+  { to: '/buscar', label: 'Buscar salões' },
+  { to: '/meus-agendamentos', label: 'Meus agendamentos' },
+  { to: '/meus-dados', label: 'Meus dados' },
+]
+
+/** Area logada do cliente: sidebar no mesmo padrao do painel do responsavel. */
 export default function ClienteLayout() {
-  const { sair } = useCliente()
+  const { sair, usuario } = useCliente()
   const navigate = useNavigate()
-  const [aberto, setAberto] = useState(false)
+  const { pathname } = useLocation()
+  const [menuAberto, setMenuAberto] = useState(false)
+
+  useEffect(() => { setMenuAberto(false) }, [pathname])
+
+  // gaveta no celular: foco vai para o botao de fechar e Esc fecha
+  const fecharRef = useRef(null)
+  useEffect(() => {
+    if (!menuAberto) return undefined
+    fecharRef.current?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') setMenuAberto(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menuAberto])
 
   return (
     <Frame>
-      <header className="client-header">
-        <div className="client-header-inner">
-          <Link to="/buscar" className="brand" aria-label="Cadeira Livre, buscar salões">
-            <span className="logo64 plain"><img src={logo} alt="" /></span>
-            <span className="brand-name">Cadeira Livre</span>
-          </Link>
-          <button type="button" className="menu-btn" aria-expanded={aberto} aria-controls="nav-cliente" aria-label={aberto ? 'Fechar menu' : 'Abrir menu'} onClick={() => setAberto((a) => !a)}>
-            {aberto ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-          </button>
-          <nav id="nav-cliente" className={`nav-client${aberto ? ' open' : ''}`} aria-label="Principal" onClick={() => setAberto(false)}>
-            <NavLink to="/buscar">buscar salões</NavLink>
-            <NavLink to="/meus-agendamentos">meus agendamentos</NavLink>
-            <button type="button" className="navlink" onClick={() => { sair(); navigate('/acesso') }}>sair</button>
+      <div className="admin-layout">
+        <div className={`side-backdrop${menuAberto ? ' open' : ''}`} onClick={() => setMenuAberto(false)} />
+        <aside className={`sidebar${menuAberto ? ' open' : ''}`} aria-label="Menu da conta">
+          <button type="button" className="side-close" ref={fecharRef} onClick={() => setMenuAberto(false)} aria-label="Fechar menu"><X size={20} aria-hidden="true" /></button>
+          <div className="side-logo">{usuario?.nome || 'Minha conta'}</div>
+          <nav className="side-nav" aria-label="Principal">
+            {ITENS.map(({ to, label }) => (
+              <NavLink key={to} to={to} className="side-item">{label}</NavLink>
+            ))}
+            <button type="button" className="side-item" onClick={async () => { await sair(); navigate('/acesso') }}>Sair</button>
           </nav>
+        </aside>
+
+        <div className="admin-main">
+          <header className="topbar-admin">
+            <div className="topbar-brand">
+              <button type="button" className="menu-btn admin" onClick={() => setMenuAberto(true)} aria-label="Abrir menu"><Menu size={22} aria-hidden="true" /></button>
+              <span>Agenda do Corte</span>
+            </div>
+            <div className="topbar-right">
+              <ClienteNotificationBell />
+            </div>
+          </header>
+          <main className="panel" id="conteudo"><Outlet /></main>
         </div>
-      </header>
-      <main className="page-main" id="conteudo"><Outlet /></main>
+      </div>
     </Frame>
   )
 }

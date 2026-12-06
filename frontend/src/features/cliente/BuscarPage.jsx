@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Scissors } from 'lucide-react'
-import logo from '../../assets/logo-wordmark.png'
-import Frame from '../../components/layout/Frame'
 import { api } from '../../lib/http'
 import { useAsync, useDebounced, useDocumentTitle } from '../../lib/hooks'
 import { initials } from '../../lib/format'
@@ -18,12 +16,7 @@ export default function BuscarPage() {
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
 
   return (
-    <Frame>
-      <header className="topbar-simple">
-        <Link to="/buscar" className="logo-box" aria-label="Cadeira Livre"><img src={logo} alt="Cadeira Livre" style={{ height: 32 }} /></Link>
-        <Link to="/meus-agendamentos" className="link-small">meus agendamentos</Link>
-      </header>
-      <main className="screen-pad lg" id="conteudo">
+    <div>
       <h1 className="sr-only">Encontre seu salão</h1>
       <form className="search-grid" onSubmit={(e) => e.preventDefault()} role="search">
         <Field label="localização detectada"><input type="text" value={f.cidade} onChange={set('cidade')} autoComplete="address-level2" /></Field>
@@ -60,7 +53,6 @@ export default function BuscarPage() {
           </div>
         )}
       </div>
-      </main>
-    </Frame>
+    </div>
   )
 }

@@ -3,18 +3,17 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--safe-top) + var(--proto-h) + 72px);
+  scroll-padding-top: calc(var(--safe-top) + 72px);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: var(--proto-h);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: var(--fs-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -22,17 +21,21 @@ body {
 #root { min-height: inherit; display: flex; flex-direction: column; }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   line-height: 1.25;
   margin: 0 0 0.5em;
   color: var(--c-ink);
 }
-h1 { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem); }
-h2 { font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); }
-h3 { font-size: 1.15rem; }
-h4 { font-size: 1rem; color: var(--c-ink-strong); }
+/* DM Serif Display existe so no peso 400: h1 (titulo de pagina) usa peso normal (sem negrito sintetico).
+   h2 e de bloco: DM Sans, para a serifada ficar so nos titulos de pagina e destaques. */
+h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.005em; }
+h2 { font-family: var(--font-body); font-weight: 600; }
+h1 { font-size: var(--fs-h1); }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-lg); }
+h4 { font-size: var(--fs-base); color: var(--c-ink-strong); }
 p { margin: 0 0 1em; }
 
 a { color: inherit; }
@@ -62,7 +65,7 @@ button { font-family: inherit; }
 .skip-link:focus { top: calc(var(--safe-top) + 8px); }
 
 .hint {
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--label);
   line-height: 1.45;
 }

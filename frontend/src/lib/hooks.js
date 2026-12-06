@@ -30,7 +30,7 @@ export function useAsync(fn, deps = []) {
 export function useDocumentTitle(title) {
   useEffect(() => {
     const prev = document.title
-    document.title = title ? `${title} | Cadeira Livre` : 'Cadeira Livre'
+    document.title = title ? `${title} | Agenda do Corte` : 'Agenda do Corte'
     return () => { document.title = prev }
   }, [title])
 }

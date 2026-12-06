@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../lib/http'
 import { useAsync } from '../../lib/hooks'
 import { MESES, formatDateBR, monthKey, resumoHorarios, shiftMonth, todayISO, weekdayOf } from '../../lib/dates'
+import { grupoDoStatus } from '../../lib/status'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import Calendar from '../../components/ui/Calendar'
@@ -22,7 +23,8 @@ function DiaModal({ titulo, data, atual, qtdAgendamentos, rotuloSalvar, onClose,
   return (
     <Modal title={titulo} onClose={onClose}>
       <p className="hint" style={{ marginTop: -8 }}>{formatDateBR(data)}</p>
-      <Field label="motivo"><textarea rows={3} placeholder="ex: feriado municipal, consulta médica" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
+      <Field label="motivo"><textarea rows={3} maxLength={160} placeholder="ex: feriado municipal, consulta médica" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
+      <p className="hint" style={{ marginTop: -8 }}>{motivo.length}/160 caracteres</p>
       {qtdAgendamentos > 0 && (
         <div className="box warn" role="status" style={{ marginTop: 0 }}>
           Já existe{qtdAgendamentos > 1 ? 'm' : ''} <b>{qtdAgendamentos}</b> agendamento{qtdAgendamentos > 1 ? 's' : ''} confirmado{qtdAgendamentos > 1 ? 's' : ''} neste dia. Eles não são cancelados automaticamente: avise os clientes.
@@ -90,7 +92,8 @@ export default function HorariosPanel({ agendamentos }) {
     } catch (e) { toast.error(e.message) } finally { setSalvando(false) }
   }
 
-  const contarAgendamentos = (iso) => (agendamentos || []).filter((a) => a.data === iso && a.status === 'confirmado' && (ehSalao || a.profissionalIds?.includes(alvo))).length
+  // conta os que ainda vão acontecer (pendentes e aprovados do backend, ou 'confirmado' da API simulada)
+  const contarAgendamentos = (iso) => (agendamentos || []).filter((a) => a.data === iso && grupoDoStatus(a.status) === 'confirmado' && (ehSalao || a.profissionalIds?.includes(alvo))).length
 
   const getDay = (iso) => {
     if (iso < todayISO()) return { state: 'disabled' }
@@ -154,7 +157,7 @@ export default function HorariosPanel({ agendamentos }) {
           />
           {(excecoes.data || []).length > 0 && (
             <ul className="hint" style={{ paddingLeft: 18 }}>
-              {excecoes.data.map((e) => <li key={e.data}>{formatDateBR(e.data).slice(0, 5)} de {MESES[mes.month]}: {e.motivo}</li>)}
+              {excecoes.data.map((e) => <li key={e.data}>{formatDateBR(e.data).slice(0, 5)}: {e.motivo}</li>)}
             </ul>
           )}
         </section>

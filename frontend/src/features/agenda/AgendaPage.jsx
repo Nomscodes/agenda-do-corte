@@ -6,6 +6,7 @@ import {
   formatDateBR, formatDuration, formatLongDate, monthKey, resumoHorarios, shiftMonth, toHHMM, toMinutes, weekdayOf,
 } from '../../lib/dates'
 import { initials, plural } from '../../lib/format'
+import { grupoDoStatus } from '../../lib/status'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import ThemeScope from '../../theme/ThemeScope'
@@ -45,7 +46,7 @@ function AlertaModal({ agendamento, onClose }) {
       <FieldGroup label="motivo" error={erro}>
         {MOTIVOS.map((m) => <label className="check-row" key={m}><input type="radio" name="motivo" checked={motivo === m} onChange={() => { setMotivo(m); setErro('') }} /> {m}</label>)}
       </FieldGroup>
-      <Field label="descreva com suas palavras (opcional)"><textarea rows={3} value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={500} /></Field>
+      <Field label="descreva com suas palavras (opcional)"><textarea rows={3} value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} /></Field>
       <div className="modal-actions">
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
         <Button loading={busy} onClick={enviar}>Enviar alerta</Button>
@@ -78,7 +79,8 @@ function MeusAgendamentos({ onAbrir }) {
 
   const grupos = useMemo(() => {
     const g = { confirmado: [], finalizado: [], cancelado: [] }
-    ;(data || []).forEach((a) => g[a.status]?.push(a))
+    // separa pelo grupo do status (aceita o status do backend e o da API simulada)
+    ;(data || []).forEach((a) => g[grupoDoStatus(a.status)]?.push(a))
     const cmp = (a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)
     g.confirmado.sort(cmp) // do mais proximo ao mais distante
     g.finalizado.sort((a, b) => cmp(b, a)) // do mais recente ao mais antigo
@@ -180,9 +182,6 @@ export default function AgendaPage() {
     catch (e) { setData(antes); toast.error(e.message) }
   }
 
-  // o agendamento do calendario vem em outro formato: completa para o detalhe
-  const abrirDoCalendario = (ag) => setDetalhe({ ...ag, status: 'confirmado' })
-
   if (resumo.loading && !resumo.data) return <Frame><Loading /></Frame>
   if (resumo.error) return <Frame><div className="screen-pad"><ErrorState error={resumo.error} onRetry={resumo.reload} /></div></Frame>
 
@@ -197,7 +196,7 @@ export default function AgendaPage() {
           <h1 className="topbar-title"><span>Minha agenda<span className="hide-sm">, {perfil.nome}</span></span></h1>
           <div className="topbar-right">
             <NotificationBell />
-            <Button small variant="ghost" onClick={() => setSair(true)}><LogOut size={16} aria-hidden="true" />sair</Button>
+            <Button small variant="ghost" onClick={() => setSair(true)}><LogOut size={16} aria-hidden="true" />Sair</Button>
           </div>
         </header>
 
@@ -266,7 +265,11 @@ export default function AgendaPage() {
                       <div className="slots">
                         {horas.map((h) => {
                           const st = statusDoSlot(h)
-                          if (st.tipo === 'agendado') return <button key={h} type="button" className="slot booked" onClick={() => abrirDoCalendario(st.ag)}>{h}<small>agendado</small></button>
+                          if (st.tipo === 'agendado') {
+                            // pendente ainda espera o dono aprovar: aparece diferente e não conta como horário ocupado
+                            const pendente = st.ag.status === 'PENDENTE'
+                            return <button key={h} type="button" className={pendente ? 'slot pending' : 'slot booked'} onClick={() => setDetalhe(st.ag)}>{h}<small>{pendente ? 'pendente' : 'agendado'}</small></button>
+                          }
                           if (st.tipo === 'almoco') return <div key={h} className="slot rest static" aria-label={`${h}, almoço`}>{h}<small>almoço</small></div>
                           if (st.tipo === 'descanso') {
                             return modoEdicao
@@ -281,6 +284,7 @@ export default function AgendaPage() {
                       <div className="cal-legend" aria-hidden="true" style={{ padding: '12px 0 0', border: 0 }}>
                         <span><i className="legend-dot" />livre</span>
                         <span><i className="legend-dot busy" />agendado</span>
+                        <span><i className="legend-dot pending" />pendente</span>
                         <span><i className="legend-dot off" />descanso</span>
                       </div>
                     </>

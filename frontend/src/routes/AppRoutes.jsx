@@ -4,12 +4,13 @@ import { RequireCliente, RequireStaff } from './guards'
 import NotFoundPage from './NotFoundPage'
 
 import LoginPage from '../features/auth/LoginPage'
-import RecuperarSenhaPage from '../features/auth/RecuperarSenhaPage'
 import AcessoPage from '../features/auth/AcessoPage'
+import RecuperarSenhaPage from '../features/auth/RecuperarSenhaPage'
 
 import ClienteLayout from '../components/layout/ClienteLayout'
 import BuscarPage from '../features/cliente/BuscarPage'
 import HistoricoPage from '../features/cliente/HistoricoPage'
+import MeusDadosPage from '../features/cliente/MeusDadosPage'
 import AvaliarPage from '../features/cliente/AvaliarPage'
 
 import PortalLayout from '../components/layout/PortalLayout'
@@ -36,7 +37,7 @@ function ScrollToTop() {
  * Mapa de rotas do front.
  * Rotas fixas vem antes de /:slug (o react-router da prioridade a rota mais especifica).
  * Slugs reservados (nao podem ser nome de salao): login, recuperar-senha, acesso, buscar,
- * meus-agendamentos, avaliar, painel, agenda, api.
+ * meus-agendamentos, meus-dados, avaliar, painel, agenda, api.
  */
 export default function AppRoutes() {
   return (
@@ -50,17 +51,18 @@ export default function AppRoutes() {
         <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
         <Route path="/acesso" element={<AcessoPage />} />
 
-        {/* cliente com acesso temporario */}
+        {/* cliente logado */}
         <Route element={<RequireCliente />}>
-          <Route path="/buscar" element={<BuscarPage />} />
           <Route element={<ClienteLayout />}>
+            <Route path="/buscar" element={<BuscarPage />} />
             <Route path="/meus-agendamentos" element={<HistoricoPage />} />
+            <Route path="/meus-dados" element={<MeusDadosPage />} />
           </Route>
           <Route path="/avaliar/:id" element={<AvaliarPage />} />
         </Route>
 
-        {/* responsavel */}
-        <Route element={<RequireStaff role="administrador" />}>
+        {/* dono da barbearia */}
+        <Route element={<RequireStaff role="DONO" />}>
           <Route path="/painel" element={<PainelLayout />}>
             <Route index element={<PortalPage />} />
             <Route path="agendamentos" element={<AgendamentosPage />} />
@@ -71,7 +73,7 @@ export default function AppRoutes() {
         </Route>
 
         {/* funcionario */}
-        <Route element={<RequireStaff role="funcionario" />}>
+        <Route element={<RequireStaff role="FUNCIONARIO" />}>
           <Route path="/agenda" element={<AgendaPage />} />
         </Route>
 

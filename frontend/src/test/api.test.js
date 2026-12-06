@@ -1,14 +1,29 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { api } from '../lib/http'
-import { getDb, resetMock } from '../mocks/db'
+import { getDb, resetMock } from './mocks/db'
 import { addDaysISO, todayISO, weekdayOf, monthKey } from '../lib/dates'
 
-const staff = async (email = 'admin', senha = 'admin', papel = 'administrador') => {
-  const s = await api.post('/auth/login', { email, senha, papel })
-  window.localStorage.setItem('cl:staff', JSON.stringify(s))
+/** Login do dono da barbearia de exemplo (mesmo formato de sessao do backend). */
+const staff = async (email = 'admin', senha = 'admin') => {
+  const s = await api.post('/auth/login', { email, senha })
+  window.localStorage.setItem('adc:staff', JSON.stringify(s))
   return s
 }
-const cliente = () => window.localStorage.setItem('cl:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', contato: '62955550000' }))
+/** Sessao do funcionario de exemplo (a mesma que o login func/func devolve). */
+const funcionario = () => window.localStorage.setItem('adc:staff', JSON.stringify({ token: 'mock.staff.u-func', usuario: { id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1' } }))
+const cliente = () => window.localStorage.setItem('adc:cliente', JSON.stringify({ token: 'mock.cliente.62955550000', usuario: { id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null } }))
+
+/** horario de agora + minutos, no formato que o mock guarda (data local e HH:mm) */
+const emMinutos = (min) => {
+  const d = new Date(Date.now() + min * 60000)
+  const p = (n) => String(n).padStart(2, '0')
+  return { data: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hora: `${p(d.getHours())}:${p(d.getMinutes())}` }
+}
+/** agendamento confirmado ligado a conta do cliente de exemplo (pelo telefone) */
+const agendar = (id, { data, hora }, telefone = '62955550000') => getDb().agendamentos.push({
+  id, salaoId: 's1', clienteNome: 'Gabriel Naoki', clienteWhats: telefone, itens: [{ servicoId: 'sv1', profissionalId: 'p1' }],
+  data, hora, duracao: 30, valor: 45, status: 'confirmado', avaliado: false,
+})
 
 /** primeiro dia util dentro de `limite` dias a partir de amanha que o salao tenha horario livre */
 async function primeiroHorarioLivre(profissionais, duracao) {
@@ -25,33 +40,59 @@ async function primeiroHorarioLivre(profissionais, duracao) {
 beforeEach(() => resetMock())
 
 describe('autenticacao', () => {
-  it('entra com as contas de teste', async () => {
-    const s = await api.post('/auth/login', { email: 'admin', senha: 'admin', papel: 'administrador' })
-    expect(s.usuario.papel).toBe('administrador')
-    const f = await api.post('/auth/login', { email: 'func@teste.com', senha: 'func', papel: 'funcionario' })
-    expect(f.usuario.papel).toBe('funcionario')
+  it('dono e cliente entram e recebem a sessao no formato do backend', async () => {
+    const dono = await api.post('/auth/login', { email: 'admin', senha: 'admin' })
+    expect(dono.token).toEqual(expect.any(String))
+    expect(dono.usuario).toEqual({ id: 'u-admin', nome: 'Rafael Lima', papel: 'DONO', barbeariaId: 's1', profissionalId: 'p1' })
+    const gabriel = await api.post('/auth/login', { email: 'cliente@teste.com', senha: '12345678' })
+    expect(gabriel.usuario).toEqual({ id: 'c1', nome: 'Gabriel Naoki', papel: 'CLIENTE', barbeariaId: null })
+  })
+  it('funcionario entra pela mesma rota e recebe o papel FUNCIONARIO', async () => {
+    const f = await api.post('/auth/login', { email: 'func@teste.com', senha: 'func' })
+    expect(f.usuario).toEqual({ id: 'u-func', nome: 'Rafael Lima', papel: 'FUNCIONARIO', barbeariaId: 's1', profissionalId: 'p1' })
+    expect((await api.post('/auth/login', { email: 'func', senha: 'func' })).usuario.papel).toBe('FUNCIONARIO')
   })
   it('recusa senha errada', async () => {
-    await expect(api.post('/auth/login', { email: 'admin', senha: 'x' })).rejects.toMatchObject({ status: 401 })
+    await expect(api.post('/auth/login', { email: 'admin', senha: 'x' })).rejects.toMatchObject({ status: 401, message: 'E-mail ou senha incorretos.' })
+    await expect(api.post('/auth/login', { email: 'func', senha: 'x' })).rejects.toMatchObject({ status: 401 })
   })
-  it('o cargo vem do cadastro do usuario, nao do formulario', async () => {
-    expect((await api.post('/auth/login', { email: 'admin', senha: 'admin' })).usuario.papel).toBe('administrador')
-    expect((await api.post('/auth/login', { email: 'func@teste.com', senha: 'func' })).usuario.papel).toBe('funcionario')
+  it('o papel vem do cadastro do usuario, nao do formulario', async () => {
     // mesmo que alguem envie um papel diferente, o servidor ignora e usa o do cadastro
-    expect((await api.post('/auth/login', { email: 'admin', senha: 'admin', papel: 'funcionario' })).usuario.papel).toBe('administrador')
+    expect((await api.post('/auth/login', { email: 'admin', senha: 'admin', papel: 'CLIENTE' })).usuario.papel).toBe('DONO')
+    expect((await api.post('/auth/login', { email: 'func', senha: 'func', papel: 'DONO' })).usuario.papel).toBe('FUNCIONARIO')
   })
-  it('cadastro cria salao oculto e impede e-mail repetido', async () => {
-    const dados = { nome: 'Joao Silva', razaoSocial: 'Painel', documento: '12345678901', email: 'joao@x.com', atuacao: 'autonomo', senha: '12345678' }
-    const s = await api.post('/auth/cadastro', dados)
-    expect(s.usuario.papel).toBe('administrador')
-    const r = await api.get('/saloes/painel-salao').catch((e) => e)
-    expect(r.slug).toBe('painel-salao') // slug reservado ganha sufixo
+  it('cadastro do dono exige o aceite dos termos, cria a barbearia oculta e impede e-mail repetido', async () => {
+    const dados = { nome: 'Joao Silva', razaoSocial: 'Painel', documento: '12345678901', email: 'joao@x.com', senha: '12345678' }
+    await expect(api.post('/auth/cadastro', dados)).rejects.toMatchObject({ status: 422 })
+    const s = await api.post('/auth/cadastro', { ...dados, aceitouTermos: true })
+    expect(s.usuario).toMatchObject({ nome: 'Joao Silva', papel: 'DONO', barbeariaId: expect.any(String) })
+    const r = await api.get('/saloes/barbearia-painel').catch((e) => e)
+    expect(r.slug).toBe('barbearia-painel') // slug reservado ganha o prefixo barbearia-, como no backend
     expect(r.publico).toBe(false)
-    await expect(api.post('/auth/cadastro', dados)).rejects.toMatchObject({ status: 409 })
+    await expect(api.post('/auth/cadastro', { ...dados, aceitouTermos: true })).rejects.toMatchObject({ status: 409 })
+  })
+  it('cadastro do cliente valida os dados, impede e-mail repetido e ja entra logado', async () => {
+    const dados = { nome: 'Ana Souza', email: 'ana@x.com', telefone: '62988887777', senha: '12345678', aceitouTermos: true }
+    await expect(api.post('/auth/cadastro/cliente', { ...dados, telefone: '123' })).rejects.toMatchObject({ status: 422 })
+    await expect(api.post('/auth/cadastro/cliente', { ...dados, aceitouTermos: false })).rejects.toMatchObject({ status: 422 })
+    const s = await api.post('/auth/cadastro/cliente', dados)
+    expect(s.usuario).toMatchObject({ nome: 'Ana Souza', papel: 'CLIENTE', barbeariaId: null })
+    // o e-mail e unico entre donos e clientes (RF03)
+    await expect(api.post('/auth/cadastro/cliente', dados)).rejects.toMatchObject({ status: 409 })
+    await expect(api.post('/auth/cadastro/cliente', { ...dados, email: 'admin@teste.com' })).rejects.toMatchObject({ status: 409 })
+    // a conta nova ja consegue fazer login
+    expect((await api.post('/auth/login', { email: 'ana@x.com', senha: '12345678' })).usuario.papel).toBe('CLIENTE')
+  })
+  it('logout exige estar logado (RF05)', async () => {
+    await expect(api.post('/auth/logout', undefined, { as: 'staff' })).rejects.toMatchObject({ status: 401 })
+    await staff()
+    expect(await api.post('/auth/logout', undefined, { as: 'staff' })).toBeNull()
+    cliente()
+    expect(await api.post('/auth/logout', undefined, { as: 'cliente' })).toBeNull()
   })
   it('painel exige sessao e papel', async () => {
     await expect(api.get('/painel/portal', { as: 'staff' })).rejects.toMatchObject({ status: 401 })
-    await staff('func', 'func', 'funcionario')
+    funcionario()
     await expect(api.get('/painel/servicos', { as: 'staff' })).rejects.toMatchObject({ status: 403 })
   })
 })
@@ -116,6 +157,51 @@ describe('cliente', () => {
   it('sem acesso temporario nao ve historico', async () => {
     await expect(api.get('/cliente/agendamentos', { as: 'cliente' })).rejects.toMatchObject({ status: 401 })
   })
+  it('conta: le, corrige e continua achando a conta e os horarios depois de trocar o telefone', async () => {
+    cliente()
+    agendar('x0', { data: addDaysISO(todayISO(), 5), hora: '10:00' })
+    expect(await api.get('/cliente/conta', { as: 'cliente' })).toMatchObject({ id: 'c1', nome: 'Gabriel Naoki', email: 'cliente@teste.com', telefone: '62955550000' })
+    const novo = await api.put('/cliente/conta', { nome: ' Gabriel Silva ', email: 'CLIENTE@teste.com ', telefone: '62988887777' }, { as: 'cliente' })
+    expect(novo).toMatchObject({ nome: 'Gabriel Silva', email: 'cliente@teste.com', telefone: '62988887777' })
+    // o token ainda guarda o telefone antigo: a conta continua sendo achada, e o horario feito antes tambem
+    expect((await api.get('/cliente/conta', { as: 'cliente' })).nome).toBe('Gabriel Silva')
+    expect((await api.get('/cliente/agendamentos', { as: 'cliente' })).some((a) => a.id === 'x0')).toBe(true)
+  })
+  it('conta: e-mail de outra conta vira 409 e campos invalidos viram 422 com a mensagem do backend', async () => {
+    cliente()
+    await expect(api.put('/cliente/conta', { nome: 'Gabriel', email: 'admin@teste.com', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 409, message: 'Este e-mail já está cadastrado.' })
+    await expect(api.put('/cliente/conta', { nome: '  ', email: 'cliente@teste.com', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Dados inválidos.' })
+    await expect(api.put('/cliente/conta', { nome: 'Gabriel', email: 'nao-e-email', telefone: '62955550000' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422 })
+  })
+  it('conta: troca de senha com 204, e erros de senha atual, senha igual e senha curta', async () => {
+    cliente()
+    await api.put('/cliente/conta/senha', { senhaAtual: '12345678', novaSenha: 'nova12345' }, { as: 'cliente' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'errada', novaSenha: 'outra1234' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'A senha atual está incorreta.' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'nova12345', novaSenha: 'nova12345' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'A nova senha precisa ser diferente da atual.' })
+    await expect(api.put('/cliente/conta/senha', { senhaAtual: 'nova12345', novaSenha: 'curta' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Dados inválidos.' })
+  })
+  it('excluir: senha errada e horario fora do prazo bloqueiam; senha certa cancela os futuros e apaga a conta', async () => {
+    cliente()
+    await expect(api.post('/cliente/conta/excluir', { senha: 'errada' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: 'Senha incorreta.' })
+    // daqui a 1 hora o salao (cancelamento com 4 horas) nao deixa mais cancelar: a exclusao espera o atendimento
+    agendar('x2', emMinutos(60))
+    await expect(api.post('/cliente/conta/excluir', { senha: '12345678' }, { as: 'cliente' }))
+      .rejects.toMatchObject({ status: 422, message: expect.stringContaining('não pode mais ser cancelado') })
+    expect(getDb().agendamentos.find((a) => a.id === 'x2').status).toBe('confirmado') // nada foi alterado
+    getDb().agendamentos.find((a) => a.id === 'x2').status = 'finalizado'
+    agendar('x0', { data: addDaysISO(todayISO(), 5), hora: '10:00' })
+    await api.post('/cliente/conta/excluir', { senha: '12345678' }, { as: 'cliente' })
+    expect(getDb().agendamentos.find((a) => a.id === 'x0')).toMatchObject({ status: 'cancelado', clienteNome: 'Cliente removido', clienteWhats: 'removido' })
+    expect(getDb().clientes.some((c) => c.id === 'c1')).toBe(false)
+    await expect(api.get('/cliente/conta', { as: 'cliente' })).rejects.toMatchObject({ status: 401 })
+  })
 })
 
 describe('painel', () => {
@@ -152,7 +238,7 @@ describe('painel', () => {
 
 describe('resumo do funcionario', () => {
   it('devolve perfil, indicadores e todos os agendamentos dele', async () => {
-    await staff('func', 'func', 'funcionario')
+    funcionario()
     const r = await api.get('/agenda/resumo', { as: 'staff' })
     expect(r.profissional.nome).toBe('Rafael Lima')
     expect(r.profissional.servicos).toEqual(['Corte de cabelo', 'Barba'])
@@ -174,16 +260,16 @@ describe('resumo do funcionario', () => {
 
 describe('agenda do funcionario', () => {
   it('mostra colegas e respeita permissao de edicao', async () => {
-    await staff('func', 'func', 'funcionario')
+    funcionario()
     await staff()
     const a2 = (await api.get('/painel/agendamentos', { as: 'staff' })).find((a) => a.id === 'a2')
-    await staff('func', 'func', 'funcionario')
+    funcionario()
     const { agendamentos } = await api.get('/agenda', { as: 'staff', query: { mes: a2.data.slice(0, 7) } })
     expect(agendamentos.find((a) => a.id === 'a2').colegas).toEqual(['Juliana'])
     await api.put('/agenda/descansos', { data: addDaysISO(todayISO(), 1), hora: '15:00', descanso: true }, { as: 'staff' })
     await staff()
     await api.put('/painel/configuracoes', { atendimento: 'local', cancelamentoHoras: 4, funcionariosEditamHorario: false }, { as: 'staff' })
-    await staff('func', 'func', 'funcionario')
+    funcionario()
     await expect(api.put('/agenda/descansos', { data: addDaysISO(todayISO(), 1), hora: '16:00', descanso: true }, { as: 'staff' })).rejects.toMatchObject({ status: 403 })
   })
 })
@@ -252,7 +338,7 @@ describe('horarios do salao e da equipe', () => {
     await expect(api.put('/painel/horarios/profissionais/p1', { horarios: { 1: { ativo: true } } }, { as: 'staff' })).rejects.toMatchObject({ status: 422 })
   })
   it('so o administrador edita horarios', async () => {
-    await staff('func', 'func')
+    funcionario()
     await expect(api.get('/painel/horarios', { as: 'staff' })).rejects.toMatchObject({ status: 403 })
   })
 })
@@ -265,7 +351,7 @@ describe('notificacoes', () => {
     expect(adm.find((n) => n.tipo === 'avaliacao').acoes.map((a) => a.id)).toEqual(['avaliacao'])
     expect(adm.find((n) => n.tipo === 'lembrete').acoes.map((a) => a.id)).toEqual(['aviso'])
     expect(adm.find((n) => n.id === 'n1').detalhes).toMatchObject({ cliente: 'Marcos Silva' })
-    await staff('func', 'func')
+    funcionario()
     const fun = await api.get('/notificacoes', { as: 'staff' })
     expect(fun.map((n) => n.id).sort()).toEqual(['n4', 'n5'])
     expect(fun.every((n) => n.acoes.length === 0)).toBe(true) // funcionario apenas le
@@ -291,13 +377,16 @@ describe('notificacoes', () => {
     await expect(api.post('/notificacoes/n1/acao', { acao: 'avaliacao' }, { as: 'staff' })).rejects.toMatchObject({ status: 422 })
     await api.post('/notificacoes/n3/acao', { acao: 'avaliacao' }, { as: 'staff' })
     expect((await api.get('/notificacoes', { as: 'staff' })).find((n) => n.id === 'n3').acoes[0].usada).toBe(true)
+    // igual ao backend: o pedido chega no sino do cliente e nao pode ser repetido
+    expect(getDb().notificacoesCliente.filter((n) => n.agendamentoId === 'a6' && n.tipo === 'PEDIDO_AVALIACAO')).toHaveLength(1)
+    await expect(api.post('/notificacoes/n3/acao', { acao: 'avaliacao' }, { as: 'staff' })).rejects.toMatchObject({ status: 422 })
   })
   it('funcionario nao dispara acoes', async () => {
-    await staff('func', 'func')
+    funcionario()
     await expect(api.post('/notificacoes/n4/acao', { acao: 'aviso', mensagem: 'x', profissionalIds: ['p2'] }, { as: 'staff' })).rejects.toMatchObject({ status: 403 })
   })
   it('alerta do funcionario vira notificacao para o responsavel', async () => {
-    await staff('func', 'func')
+    funcionario()
     await api.post('/agenda/alertas', { agendamentoId: 'a1', motivo: 'Cliente agressivo', descricao: '' }, { as: 'staff' })
     await staff()
     const alerta = (await api.get('/notificacoes', { as: 'staff' })).find((n) => n.tipo === 'alerta')
@@ -315,7 +404,7 @@ describe('capa do portal e atalho de teste', () => {
     expect((await api.get('/saloes/barbearia-do-rafael')).capa).toBeNull()
   })
   it('atalho de teste liga a permissao que o admin ve em Configuracoes', async () => {
-    await staff('func', 'func')
+    funcionario()
     await api.put('/teste/edicao-horarios', { permitido: false }, { as: 'staff' })
     expect((await api.get('/agenda', { as: 'staff' })).podeEditar).toBe(false)
     await api.put('/teste/edicao-horarios', { permitido: true }, { as: 'staff' })
@@ -363,12 +452,21 @@ describe('profissional que nao atende clientes', () => {
     expect(r.problemas.join(' ')).toMatch(/atenda clientes/)
   })
   it('quem se cadastra como salao com equipe comeca sem atender; autonomo atende', async () => {
-    const base = { razaoSocial: 'Casa', documento: '12345678901', senha: '12345678' }
-    await api.post('/auth/cadastro', { ...base, nome: 'Ana Dona', email: 'ana@x.com', atuacao: 'equipe' })
-    window.localStorage.setItem('cl:staff', JSON.stringify(await api.post('/auth/login', { email: 'ana@x.com', senha: '12345678' })))
-    expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais[0]).toMatchObject({ ehAdmin: true, atende: false })
-    await api.post('/auth/cadastro', { ...base, razaoSocial: 'Solo', nome: 'Beto Solo', email: 'beto@x.com', atuacao: 'autonomo' })
-    window.localStorage.setItem('cl:staff', JSON.stringify(await api.post('/auth/login', { email: 'beto@x.com', senha: '12345678' })))
+    const base = { nome: 'Gabriel Naoki', razaoSocial: 'Barbearia Naoki', documento: '12345678901', senha: '12345678', aceitouTermos: true }
+    await api.post('/auth/cadastro', { ...base, email: 'naoki.equipe@teste.com', atuacao: 'equipe' })
+    await staff('naoki.equipe@teste.com', '12345678')
+    expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais).toEqual([
+      expect.objectContaining({ nome: 'Gabriel Naoki', nomeSocial: 'Gabriel', ehAdmin: true, atende: false }),
+    ])
+    await api.post('/auth/cadastro', { ...base, razaoSocial: 'Naoki Solo', email: 'naoki.autonomo@teste.com', atuacao: 'autonomo' })
+    await staff('naoki.autonomo@teste.com', '12345678')
+    expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais).toEqual([
+      expect.objectContaining({ nome: 'Gabriel Naoki', ehAdmin: true, atende: true }),
+    ])
+  })
+  it('sem a atuacao no cadastro, o dono e tratado como autonomo e atende', async () => {
+    await api.post('/auth/cadastro', { nome: 'Gabriel Naoki', razaoSocial: 'Barbearia Sem Atuacao', documento: '12345678901', email: 'naoki.sem@teste.com', senha: '12345678', aceitouTermos: true })
+    await staff('naoki.sem@teste.com', '12345678')
     expect((await api.get('/painel/profissionais', { as: 'staff' })).profissionais[0]).toMatchObject({ ehAdmin: true, atende: true })
   })
 })
@@ -377,7 +475,7 @@ describe('notificacoes geradas pelos eventos', () => {
   it('novo agendamento avisa o administrador e o profissional envolvido', async () => {
     await staff()
     const antesAdm = (await api.get('/notificacoes', { as: 'staff' })).length
-    await staff('func', 'func')
+    funcionario()
     const antesFun = (await api.get('/notificacoes', { as: 'staff' })).length
     const { data, hora } = await primeiroHorarioLivre('p1', 30)
     await api.post('/saloes/barbearia-do-rafael/agendamentos', { itens: [{ servicoId: 'sv2', profissionalId: 'p1' }], data, hora, clienteNome: 'Joana Teste', clienteWhats: '(62) 98888-7777' })
@@ -406,7 +504,44 @@ describe('notificacoes geradas pelos eventos', () => {
     const adm = (await api.get('/notificacoes', { as: 'staff' }))[0]
     expect(adm).toMatchObject({ tipo: 'cancelamento', lida: false })
     expect(adm.texto).toMatch(/Camila Rocha cancelou Corte de cabelo/)
-    await staff('func', 'func')
+    funcionario()
     expect((await api.get('/notificacoes', { as: 'staff' }))[0].tipo).toBe('cancelamento')
+  })
+})
+
+describe('notificacoes do cliente', () => {
+  it('mostra o horario confirmado e o convite para avaliar, com o texto igual ao do backend', async () => {
+    cliente()
+    const lista = await api.get('/cliente/notificacoes', { as: 'cliente' })
+    // h1 esta confirmado; h2 foi concluido e ainda nao avaliado; h3 ja foi avaliado e h4 foi cancelado
+    expect(lista.map((n) => [n.tipo, n.agendamentoId]).sort()).toEqual([['ATENDIMENTO_CONCLUIDO', 'h2'], ['HORARIO_APROVADO', 'h1']])
+    const confirmado = lista.find((n) => n.tipo === 'HORARIO_APROVADO')
+    expect(confirmado).toMatchObject({ titulo: 'Horário confirmado', lida: false })
+    expect(confirmado.texto).toMatch(/^A barbearia confirmou seu Corte de cabelo com Rafael em \d{2}\/\d{2} às 09:00\.$/)
+    expect(lista.find((n) => n.tipo === 'ATENDIMENTO_CONCLUIDO').texto).toBe('Seu Combo Corte + Barba com Rafael foi concluído. Toque para avaliar.')
+  })
+  it('lembra o cliente na vespera, uma vez so', async () => {
+    cliente()
+    getDb().agendamentos.find((a) => a.id === 'h1').data = addDaysISO(todayISO(), 1)
+    await api.get('/cliente/notificacoes', { as: 'cliente' })
+    const lista = await api.get('/cliente/notificacoes', { as: 'cliente' }) // a segunda busca nao repete os avisos
+    const lembretes = lista.filter((n) => n.tipo === 'LEMBRETE_CLIENTE')
+    expect(lembretes.length).toBe(1)
+    expect(lembretes[0].titulo).toBe('Seu horário é amanhã')
+    expect(lembretes[0].texto).toMatch(/^Corte de cabelo com Rafael em \d{2}\/\d{2} às 09:00, na Barbearia do Rafael\.$/)
+    expect(lista.length).toBe(3)
+  })
+  it('marca como lida e nao mexe na notificacao de outra pessoa', async () => {
+    cliente()
+    const [primeira] = await api.get('/cliente/notificacoes', { as: 'cliente' })
+    await api.post(`/cliente/notificacoes/${primeira.id}/lida`, {}, { as: 'cliente' })
+    const depois = await api.get('/cliente/notificacoes', { as: 'cliente' })
+    expect(depois.find((n) => n.id === primeira.id).lida).toBe(true)
+    await expect(api.post('/cliente/notificacoes/nao-existe/lida', {}, { as: 'cliente' })).rejects.toMatchObject({ status: 404 })
+  })
+  it('sem acesso do cliente nao ve notificacoes', async () => {
+    await expect(api.get('/cliente/notificacoes', { as: 'cliente' })).rejects.toMatchObject({ status: 401 })
+    await staff()
+    await expect(api.get('/cliente/notificacoes', { as: 'staff' })).rejects.toMatchObject({ status: 401 })
   })
 })

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/http'
+import { digits } from '../../lib/format'
 import { useDocumentTitle } from '../../lib/hooks'
-import { USE_MOCK } from '../../lib/http'
 import { useToast } from '../../context/ToastContext'
 import AuthShell from '../../components/layout/AuthShell'
 import Button from '../../components/ui/Button'
@@ -12,7 +12,7 @@ export default function RecuperarSenhaPage() {
   useDocumentTitle('Recuperar senha')
   const navigate = useNavigate()
   const toast = useToast()
-  const [etapa, setEtapa] = useState('email') // email | codigo | senha | naoencontrado
+  const [etapa, setEtapa] = useState('email') // email | codigo | senha
   const [email, setEmail] = useState('')
   const [codigo, setCodigo] = useState('')
   const [nova, setNova] = useState('')
@@ -29,13 +29,9 @@ export default function RecuperarSenhaPage() {
 
   const enviarEmail = passo(async () => {
     if (!email.trim()) throw new Error('Informe o e-mail cadastrado.')
-    try {
-      await api.post('/auth/recuperar', { email })
-      setEtapa('codigo')
-    } catch (err) {
-      if (err.status === 404) setEtapa('naoencontrado')
-      else throw err
-    }
+    // a API responde igual com ou sem conta, para não revelar quem tem cadastro
+    await api.post('/auth/recuperar', { email })
+    setEtapa('codigo')
   })
   const confirmarCodigo = passo(async () => {
     await api.post('/auth/recuperar/codigo', { email, codigo: codigo.trim() })
@@ -56,7 +52,7 @@ export default function RecuperarSenhaPage() {
 
       {etapa === 'email' && (
         <form onSubmit={enviarEmail} noValidate>
-          <Field label="e-mail cadastrado" hint={USE_MOCK ? 'Para testar, use admin@teste.com.' : undefined}>
+          <Field label="e-mail cadastrado">
             <input type="text" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {erro && <div className="box warn" role="alert">{erro}</div>}
@@ -66,9 +62,9 @@ export default function RecuperarSenhaPage() {
 
       {etapa === 'codigo' && (
         <form onSubmit={confirmarCodigo} noValidate>
-          <p className="hint">Enviamos um código de recuperação para {email}.</p>
-          <Field label="código recebido" hint={USE_MOCK ? 'Código de teste: 123456' : undefined}>
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          <p className="hint">Se {email} tiver cadastro, enviamos um código de recuperação para ele.</p>
+          <Field label="código recebido">
+            <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(digits(e.target.value).slice(0, 6))} />
           </Field>
           {erro && <div className="box warn" role="alert">{erro}</div>}
           <Button type="submit" block loading={busy} style={{ marginTop: 12 }}>Confirmar código</Button>
@@ -85,13 +81,6 @@ export default function RecuperarSenhaPage() {
         </form>
       )}
 
-      {etapa === 'naoencontrado' && (
-        <div>
-          <div className="box warn" role="alert" style={{ marginTop: 0 }}>Este e-mail não está cadastrado.</div>
-          <Button block onClick={recomecar} style={{ marginTop: 14 }}>Tentar outro e-mail</Button>
-          <p className="text-center" style={{ marginTop: 14, marginBottom: 0 }}><Link to="/login?aba=cadastro" className="link">ou ir para o cadastro</Link></p>
-        </div>
-      )}
     </AuthShell>
   )
 }
