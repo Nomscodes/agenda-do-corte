@@ -5,8 +5,8 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.10.0-blue)
-![Status](https://img.shields.io/badge/status-em%20homologa%C3%A7%C3%A3o-orange)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.0-blue)
+![Status](https://img.shields.io/badge/status-publicado-brightgreen)
 
 Plataforma SaaS multi-tenant de agendamento online **white-label** para barbearias e salões. Cada estabelecimento tem seu próprio portal de marcação de horários, personalizado com logo, cor primária e nome fantasia, para que o cliente final veja a marca do salão ao agendar.
 
@@ -14,21 +14,21 @@ Projeto desenvolvido como Projeto Integrador do curso de Análise e Desenvolvime
 
 ---
 
-## Situação atual: em homologação
+## Situação atual: versão 1.0.0 publicada
 
-A versão **v0.10.0** está na branch **`homologacao`**, que funciona como o ambiente de **QA, testes finais e homologação** do projeto. É nela que o sistema é validado antes de ir para a versão final.
+A versão **v1.0.0** está na branch **`main`** e é a versão final do Projeto Integrador. Antes de chegar à `main`, ela passou pela branch **`homologacao`**, que funciona como o ambiente de **QA, testes finais e homologação** do projeto.
 
-- Backend, frontend e banco de dados estão **integrados e funcionando**, rodando em ambiente local.
-- Esta versão foi promovida da `desenvolvimento` para a `homologacao` em 28/11/2026. Ela resolve as pendências levantadas pela equipe na revisão do projeto (documento V8) e foi validada com os testes automatizados (341 no backend e 131 no frontend), com o banco povoado de novo e com uma passada pelas telas do cliente, do dono e do funcionário.
-- Depois da v0.10.0, a área do cliente ganhou a página **Meus dados** (na `homologacao` desde 02/12/2026). Na `desenvolvimento`, o sistema foi **renomeado de Cadeira Livre para Agenda do Corte** (repositório, banco local, pacotes do backend e logo) e recebeu correções: textos das notificações, regra que impede o cliente de marcar dois horários ao mesmo tempo e ajustes de tela. Essas mudanças vão para a `homologacao` na próxima promoção.
-- **Próxima etapa:** deploy (Railway e Vercel). Na banca do Projeto Integrador, a versão final vai estar na `main` e no ar, como **v1.0.0**.
+- Backend, frontend e banco de dados estão **integrados e publicados no Railway**, em **https://homolog.agendadocorte.com.br** (publicado a partir da `homologacao`). O endereço principal, **www.agendadocorte.com.br**, entra no ar em 07/12/2026.
+- A v0.10.0 foi promovida da `desenvolvimento` para a `homologacao` em 28/11/2026. Ela resolveu as pendências levantadas pela equipe na revisão do projeto (documento V8) e foi validada com os testes automatizados (341 no backend e 131 no frontend), com o banco povoado de novo e com uma passada pelas telas do cliente, do dono e do funcionário.
+- Depois da v0.10.0, a área do cliente ganhou a página **Meus dados**, o sistema foi **renomeado de Cadeira Livre para Agenda do Corte** (repositório, banco local, pacotes do backend e logo) e recebeu correções: textos das notificações, regra que impede o cliente de marcar dois horários ao mesmo tempo, validações nos campos de entrada e ajustes de tela. Com isso, a v1.0.0 foi validada com 364 testes no backend e 136 no frontend.
+- **Na banca do Projeto Integrador**, a versão apresentada é a **v1.0.0**, na `main` e no ar.
 
 | Versão | Branch | Situação |
 |---|---|---|
 | v0.8.0 | `desenvolvimento` | Integração de backend, frontend e banco concluída |
 | v0.9.0 | `homologacao` | Versão apresentada ao professor da matéria em 16/11/2026 |
-| **v0.10.0** | **`homologacao`** | **Versão em homologação (atual)** |
-| v1.0.0 | `main` | Versão final, publicada (prevista para a banca) |
+| v0.10.0 | `homologacao` | Versão validada em homologação, antes do deploy |
+| **v1.0.0** | **`main`** | **Versão final (atual), publicada no Railway** |
 
 O que mudou em cada versão está no [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -36,7 +36,7 @@ O que mudou em cada versão está no [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Sumário
 
-- [Situação atual: em homologação](#situação-atual-em-homologação)
+- [Situação atual: versão 1.0.0 publicada](#situação-atual-versão-100-publicada)
 - [Sobre o projeto](#sobre-o-projeto)
 - [Funcionalidades](#funcionalidades)
 - [Fora do escopo do MVP](#fora-do-escopo-do-mvp)
@@ -69,7 +69,7 @@ O sistema não processa pagamentos e não emite nota fiscal. As notificações a
 
 ## Funcionalidades
 
-Implementadas até a versão v0.10.0 e nas correções que vieram depois dela:
+Implementadas até a versão v1.0.0:
 
 - Cadastro e autenticação de clientes, donos e funcionários, com login por JWT e logout com encerramento da sessão
 - Personalização do portal: logo, capa, galeria, cor primária, nome fantasia, sobre, redes sociais, validação e publicação
@@ -88,7 +88,8 @@ Implementadas até a versão v0.10.0 e nas correções que vieram depois dela:
 - Aviso ao cliente quando o salão fecha o dia, dá folga, desativa um profissional ou apaga os dados (horário cancelado pelo profissional)
 - Agenda do funcionário: atendimentos do dia, calendário do mês, descansos com duração configurável e alertas para o dono
 - Transferência do cargo de administrador para um profissional com conta, trocando o acesso entre dono e funcionário
-- Recuperação de senha em 3 passos, com resposta neutra (em desenvolvimento, o código aparece no log da API)
+- Recuperação de senha em 3 passos, com resposta neutra e código de 6 números (em desenvolvimento, o código aparece no log da API)
+- Validação dos campos de entrada no frontend e no backend: máscaras de CPF, CNPJ e valor em reais, preço maior que zero com até 2 casas decimais, tempo médio de 5 em 5 minutos e campos de texto no tamanho do banco, com a mensagem exata do erro na tela
 - LGPD: aceite dos termos, e-mail e telefone criptografados no banco, apagar dados e encerrar conta com a senha do dono, e exclusão da conta do cliente respeitando o prazo de cancelamento
 - Auditoria das alterações importantes
 - Isolamento de dados entre salões (multi-tenant com `barbearia_id`, vindo do token)
@@ -110,14 +111,15 @@ Os requisitos completos (RF01 a RF29 e RNF01 a RNF10) estão no Documento de Pro
 |---|---|
 | Backend | Java 21, Spring Boot 4.1, Spring Security e Spring Data JPA |
 | Frontend | React 19 e Vite, com HTML e CSS |
-| Banco de dados | PostgreSQL 16, com migrations pelo Flyway |
+| Banco de dados | PostgreSQL 16 no ambiente local e nos testes, e 18 no Railway, com migrations pelo Flyway |
 | Autenticação | JWT, com sessão salva no banco (logout) |
 | Segurança dos dados | AES-GCM para e-mail e telefone e BCrypt para senhas |
 | Documentação da API | Swagger (OpenAPI) |
 | Testes | JUnit 5, Mockito, AssertJ, Testcontainers e JaCoCo (backend); Vitest e Testing Library (frontend) |
 | Containers | Docker e Docker Compose |
 | Versionamento | Git e GitHub |
-| Hospedagem (produção) | Railway (backend e banco) e Vercel (frontend) |
+| Hospedagem (produção) | Railway, plano Hobby, em três serviços: frontend e API (build pelo Nixpacks) e PostgreSQL gerenciado |
+| Domínio | `agendadocorte.com.br`, registrado no Registro.br, com DNS na Cloudflare |
 
 ## Pré-requisitos
 
@@ -154,16 +156,16 @@ No ambiente local, o perfil `dev` já traz valores de desenvolvimento, então o 
 
 | Variável | Finalidade |
 |---|---|
-| `VITE_API_URL` | Endereço da API. Em desenvolvimento não é obrigatória, porque o Vite encaminha `/api` para o backend. Em outros ambientes, use `http://localhost:8080/api` ou a URL da API publicada |
+| `VITE_API_URL` | Endereço da API. Em desenvolvimento não é obrigatória, porque o Vite encaminha `/api` para o backend. Em outros ambientes, use `http://localhost:8080/api` ou a URL da API publicada. No Railway, ela é definida na hora do build do frontend |
 | `VITE_SUPPORT_URL` | Link do canal de suporte (opcional) |
 
 ## Instalação e execução
 
-1. Clonar o repositório e entrar na branch de homologação:
+1. Clonar o repositório e entrar na branch `main`, que tem a versão final (v1.0.0):
    ```bash
    git clone https://github.com/Nomscodes/agenda-do-corte.git
    cd agenda-do-corte
-   git switch homologacao
+   git switch main
    ```
 2. Subir o banco de dados (PostgreSQL na porta **5433**):
    ```bash
@@ -216,6 +218,8 @@ Endereços úteis:
 | Sistema | http://localhost:5173 |
 | API | http://localhost:8080/api |
 | Swagger | http://localhost:8080/api/swagger-ui/index.html |
+| Sistema publicado (homologação) | https://homolog.agendadocorte.com.br |
+| Sistema publicado (endereço principal, a partir de 07/12/2026) | https://www.agendadocorte.com.br |
 
 ## Contas de demonstração
 
@@ -235,15 +239,15 @@ As demais contas (donos e clientes de outros salões) aparecem na saída do scri
 
 | Parte | Comando | Resultado atual |
 |---|---|---|
-| Backend | `cd backend` e `mvnw test` | 349 testes: 348 passam e 1 está desativado |
+| Backend | `cd backend` e `mvnw test` | 364 testes: 363 passam e 1 está desativado |
 | Frontend | `cd frontend` e `npm test` | 136 testes passando |
 | Build do frontend | `cd frontend` e `npm run build` | sem erros |
 
-Resultados da última execução completa, em 04/12/2026, na branch `desenvolvimento` (já com a renomeação para Agenda do Corte).
+Resultados da última execução completa, em 06/12/2026, com o código da versão 1.0.0.
 
 Os testes do frontend usam dados simulados dentro dos próprios testes e não precisam do backend.
 
-A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (04/12/2026), o backend tem **93%** de cobertura de instruções e **86%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`). Na medição anterior (28/11/2026, v0.10.0), eram 92% e 85%.
+A meta da especificação (RNF10) é cobertura de testes unitários **superior a 80%** do código crítico. Na medição mais recente (06/12/2026, v1.0.0), o backend tem **93%** de cobertura de instruções e **86%** de ramificações, medidas pelo JaCoCo (relatório em `backend/target/site/jacoco/index.html` depois do `mvnw test`). Na medição anterior (28/11/2026, v0.10.0), eram 92% e 85%.
 
 > O JaCoCo não gera o relatório em pastas com acento no caminho. Nesse caso, use uma letra de unidade temporária, por exemplo `subst X: "C:\caminho\do\agenda-do-corte"`, e rode os testes a partir de `X:`.
 
@@ -270,6 +274,9 @@ mvnw clean test "-Dtest=AgendamentoServiceTest"
 # só os testes unitários da página Meus dados do cliente
 mvnw clean test "-Dtest=ContaClienteServiceTest"
 
+# só as validações de entrada do serviço, do combo e do código de recuperação de senha
+mvnw clean test "-Dtest=ServicoValidacaoTest,RecuperacaoSenhaValidacaoTest"
+
 # só os três casos unitários da N2 (U-01, U-02 e U-03)
 mvnw clean test "-Dtest=ClienteAgendamentoServiceTest#cancelarPendenteMudaParaCancelado+faltandoMenosDe1HoraNaoDaPraCancelar+faltandoExatamente1HoraAindaDaPraCancelar"
 
@@ -293,9 +300,9 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 | `agendamento` | Pedido de agendamento, aprovação, recusa e conclusão, fila por ordem de chegada (D7), conflito de horário do profissional e do cliente, disponibilidade, cancelamento pelo cliente e dados cifrados | 62 |
 | `barbearia` | Portal white-label, busca de salões, transferência do administrador, troca de senha do dono, apagar dados e encerrar conta | 48 |
 | `notificacao` | Sino do dono, do cliente e da equipe, e lembretes automáticos | 46 |
+| `auth` | Cadastro, login, logout, conta do funcionário pelo convite e recuperação de senha (com o formato do código) | 35 |
+| `servico` | Serviços e combos, com as validações de preço e de tempo médio | 35 |
 | `horario` | Horário de funcionamento, folgas e bloqueios de datas, com os avisos ao cliente | 31 |
-| `auth` | Cadastro, login, logout, conta do funcionário pelo convite e recuperação de senha | 30 |
-| `servico` | Serviços e combos | 25 |
 | `common` | Criptografia (AES-GCM), respostas de erro da API e slugs dos salões | 23 |
 | `security` | Token JWT, filtro de autenticação, sessões e formato das respostas de erro | 21 |
 | `agenda` | Agenda do funcionário: atendimentos, calendário do mês, descansos e alertas para o dono | 17 |
@@ -305,16 +312,17 @@ No Linux ou macOS, use `./mvnw` em vez de `mvnw`. Os testes do backend ficam em 
 | `integracao` | Testes de integração com a API e o PostgreSQL reais (Testcontainers) | 3 |
 | `auditoria` | Registro da auditoria | 1 |
 | raiz (`AgendaDoCorteApiApplicationTests`) | Subida da aplicação inteira (desativado) | 1 |
-| **Total** | | **349** |
+| **Total** | | **364** |
 
 | Execução | Resultado esperado |
 |---|---|
-| Todos os testes, com Docker | `Tests run: 349, Failures: 0, Errors: 0, Skipped: 1` |
-| Todos os testes, sem Docker | `Tests run: 349, Failures: 0, Errors: 0, Skipped: 4` |
+| Todos os testes, com Docker | `Tests run: 364, Failures: 0, Errors: 0, Skipped: 1` |
+| Todos os testes, sem Docker | `Tests run: 364, Failures: 0, Errors: 0, Skipped: 4` |
 | Casos U-01, U-02 e U-03 | `Tests run: 3, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários do agendamento do cliente | `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários do pedido de agendamento e do painel | `Tests run: 30, Failures: 0, Errors: 0, Skipped: 0` |
 | Unitários da página Meus dados | `Tests run: 14, Failures: 0, Errors: 0, Skipped: 0` |
+| Validações do serviço, do combo e do código de recuperação | `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
 | Integração C-01, sem Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 1` |
 | Integração da transferência do administrador, com Docker | `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` |
@@ -402,8 +410,8 @@ O repositório usa três branches permanentes, uma para cada ambiente:
 
 | Branch | Ambiente | Função |
 |---|---|---|
-| `main` | Produção | Versão estável e entregue. Protegida, sem commits diretos |
-| `homologacao` | QA / testes finais / homologação | Validação de uma versão antes de publicar. **Versão atual: v0.10.0** |
+| `main` | Produção | Versão estável e entregue. Protegida, sem commits diretos. **Versão atual: v1.0.0** |
+| `homologacao` | QA / testes finais / homologação | Validação de uma versão antes de publicar. Publicada em https://homolog.agendadocorte.com.br |
 | `desenvolvimento` | Desenvolvimento | Integração do trabalho da equipe |
 
 Cada tarefa é feita em uma branch curta (`feat/nome-da-funcionalidade` ou `fix/nome-do-problema`), criada a partir de `desenvolvimento`, e entra por pull request revisada por pelo menos um integrante. Os commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
