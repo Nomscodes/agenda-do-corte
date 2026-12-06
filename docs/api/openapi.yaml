@@ -51,8 +51,8 @@ components:
         id: { type: string }
         nome: { type: string }
         descricao: { type: string, nullable: true, description: 'na edicao, sem o campo a descricao atual continua; "" apaga' }
-        preco: { type: number }
-        duracao: { type: integer, description: minutos }
+        preco: { type: number, description: 'maior que zero, com ate 8 digitos inteiros e 2 casas decimais (422 se nao for)' }
+        duracao: { type: integer, description: 'minutos, de 5 em 5, entre 5 e 600 (422 se nao for)' }
         profissionalIds: { type: array, items: { type: string } }
         destaque: { type: boolean, description: 'aparece em Servicos em destaque no portal (ate 4); nasce true; na edicao, sem o campo fica como esta' }
     Combo:
@@ -61,7 +61,7 @@ components:
         id: { type: string }
         nome: { type: string }
         servicoIds: { type: array, items: { type: string } }
-        preco: { type: number }
+        preco: { type: number, description: 'valor final do pacote: maior que zero, com ate 8 digitos inteiros e 2 casas decimais (422 se nao for)' }
         duracao: { type: integer, description: soma dos servicos (calculado pelo servidor) }
         profissionalIds: { type: array, items: { type: string } }
     Profissional:
@@ -145,9 +145,9 @@ paths:
   /auth/recuperar:
     post: { summary: 'Envia codigo de recuperacao por e-mail. A resposta e a mesma com ou sem conta (D10), para nao revelar quem tem cadastro', responses: { '204': { description: ok } } }
   /auth/recuperar/codigo:
-    post: { summary: Confere o codigo, responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+    post: { summary: 'Confere o codigo (6 numeros; outro formato e recusado com 422)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /auth/recuperar/redefinir:
-    post: { summary: Define a nova senha (email, codigo, novaSenha), responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
+    post: { summary: 'Define a nova senha (email, codigo de 6 numeros, novaSenha)', responses: { '204': { description: ok }, '422': { $ref: '#/components/responses/Erro' } } }
   /saloes:
     get:
       summary: Busca de saloes publicos
